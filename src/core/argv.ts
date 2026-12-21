@@ -1,0 +1,83 @@
+import type { ToolDef, ToolPreset } from "./types";
+
+export interface BuiltCommand { argv: string[]; target: string; missing: string[]; }
+
+function splitExtra(s: string | undefined): string[] {
+  if (!s) return [];
+  return s.trim().split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Assemble argv for a tool from the chosen preset and the operator's
+ * param values. Returns the scan target (if any) so the caller can run
+ * it through the scope check before anything is spawned.
+ */
+export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, string>): BuiltCommand {
+  const missing: string[] = [];
+  const need = (k: string, label: string): string => {
+    const val = (v[k] ?? "").trim();
+    if (!val) missing.push(label);
+    return val;
+  };
+  let argv: string[] = [];
+  let target = "";
+
+  switch (tool.id) {
+    case "nmap": {
+      target = need("target", "Target");
+      // -Pn is on by default (v.pn undefined), but is skipped for host
+      // discovery (-sn), where pinging is the whole point.
+      const pn = v.pn !== "false" && preset.id !== "ping";
+      argv = [...preset.flags, ...(pn ? ["-Pn"] : []), ...splitExtra(v.extra), target].filter(Boolean);
+      break;
+    }
+    case "nuclei": {
+      target = need("target", "Target URL/host");
+      argv = ["-u", target, ...preset.flags].filter(Boolean);
+      break;
+    }
+    case "ffuf": {
+      target = need("target", "Base URL");
+      const wl = need("wordlist", "Wordlist");
+      argv = ["-u", target, "-w", wl, ...preset.flags].filter(Boolean);
+      break;
+    }
+    case "nikto": {
+      target = need("target", "Host URL");
+      argv = ["-h", target, ...preset.flags].filter(Boolean);
+      break;
+    }
+    case "sqlmap": {
+      target = need("target", "Target URL");
+      argv = ["-u", target, ...preset.flags].filter(Boolean);
+      break;
+    }
+    case "john": {
+      const hf = need("hashfile", "Hash file");
+      const wl = (v.wordlist ?? "").trim();
+      argv = [wl ? `--wordlist=${wl}` : "", hf].filter(Boolean);
+      break;
+    }
+    case "hashcat": {
+      const mode = need("mode", "Hash mode");
+      const hf = need("hashfile", "Hash file");
+      const wl = need("wordlist", "Wordlist");
+      argv = [...preset.flags, "-m", mode, hf, wl].filter(Boolean);
+      break;
+    }
+    case "tshark": {
+      if (preset.id === "read") {
+        const path = need("filter", "pcap path (use the filter field)");
+        argv = ["-r", path, "-c", "200"].filter(Boolean);
+      } else {
+        const iface = need("iface", "Interface");
+        const filter = (v.filter ?? "").trim();
+        argv = ["-i", iface, ...preset.flags, ...(filter ? ["-f", filter] : [])].filter(Boolean);
+      }
+      break;
+    }
+    default:
+      argv = [...preset.flags];
+  }
+  return { argv, target, missing };
+}

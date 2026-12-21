@@ -1,0 +1,73 @@
+/* Whitehat design tokens. Dark-first security console aesthetic.
+   One accent, semantic severity scale, warm-neutral surfaces. */
+:root {
+  --font-sans: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  /* spacing scale */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+
+  --radius-sm: 6px; --radius: 10px; --radius-lg: 14px;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.28), 0 1px 1px rgba(0,0,0,.2);
+  --shadow-2: 0 8px 28px rgba(0,0,0,.40);
+
+  --tx-fast: 120ms cubic-bezier(.2,.6,.2,1);
+  --tx: 200ms cubic-bezier(.2,.6,.2,1);
+}
+
+/* DARK (default) */
+:root, :root[data-theme="dark"] {
+  --bg:        #16161a;
+  --bg-sunken: #121216;
+  --surface:   #1e1e24;
+  --surface-2: #26262e;
+  --surface-3: #30303a;
+  --line:      #34343f;
+  --line-soft: #2a2a33;
+
+  --text:      #ecebef;
+  --text-dim:  #a9a7b4;
+  --text-mute: #74727f;
+
+  --accent:      #ef2b35;  /* insidiator red */
+  --accent-ink:  #ffffff;
+  --accent-soft: rgba(239,43,53,.16);
+  --accent-line: rgba(239,43,53,.46);
+
+  --crit:  #ff5d6c; --crit-soft: rgba(255,93,108,.15);
+  --high:  #ff9e57; --high-soft: rgba(255,158,87,.15);
+  --med:   #ffcf5c; --med-soft:  rgba(255,207,92,.14);
+  --low:   #6fb3ff; --low-soft:  rgba(111,179,255,.14);
+  --info:  #9a98a6; --info-soft: rgba(154,152,166,.14);
+  --ok:    #4fd6b8;
+  --ok-soft: rgba(79,214,184,.16);
+}
+
+/* LIGHT */
+:root[data-theme="light"] {
+  --bg:        #f6f5f3;
+  --bg-sunken: #ecebe8;
+  --surface:   #ffffff;
+  --surface-2: #f3f2ef;
+  --surface-3: #e9e8e4;
+  --line:      #dcdbd6;
+  --line-soft: #e7e6e2;
+
+  --text:      #1d1c22;
+  --text-dim:  #56545f;
+  --text-mute: #8c8a95;
+
+  --accent:      #d81420;
+  --accent-ink:  #ffffff;
+  --accent-soft: rgba(216,20,32,.12);
+  --accent-line: rgba(216,20,32,.44);
+
+  --crit:  #d6303f; --crit-soft: rgba(214,48,63,.10);
+  --high:  #c96a16; --high-soft: rgba(201,106,22,.10);
+  --med:   #a7820a; --med-soft:  rgba(167,130,10,.12);
+  --low:   #2f6fd0; --low-soft:  rgba(47,111,208,.10);
+  --info:  #6c6a76; --info-soft: rgba(108,106,118,.10);
+  --ok:    #0f9c82;
+  --ok-soft: rgba(15,156,130,.12);
+}
