@@ -167,3 +167,12 @@ table.tbl tr:hover td { background: var(--surface-2); }
 .nmap-node { cursor: pointer; }
 .nmap-node circle { transition: stroke 120ms, r 120ms; }
 .nmap-node:hover circle { stroke: var(--text); }
+
+/* Command steps (verify / fix / retest) */
+.cmd-steps { margin: 4px 0 0 18px; display: flex; flex-direction: column; gap: 6px; padding: 0; }
+.cmd-steps li { line-height: 1.6; }
+.cmd { font-family: var(--font-mono); font-size: 12px; background: var(--bg-sunken); border: 1px solid var(--line-soft); border-radius: 5px; padding: 1px 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; vertical-align: baseline; }
+.cmd:hover { border-color: var(--accent-line); }
+.cmd-copy { color: var(--text-mute); display: inline-flex; align-items: center; font-size: 10px; }
+.fix-block { margin-top: 10px; }
+.fix-block .fix-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-mute); font-weight: 600; }

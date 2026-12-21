@@ -35,8 +35,8 @@ Four domains, driven by a metadata catalog (`src/core/tools.ts`):
 
 | Domain | Tools | Results |
 |---|---|---|
-| Recon & scanning | **nmap**, **nuclei** | parsed into structured findings (nmap XML, nuclei JSONL) with severity + remediation |
-| Web testing | ffuf, nikto, sqlmap | streamed output |
+| Recon & scanning | **nmap**, **nuclei**, masscan, subfinder | nmap/nuclei parsed into structured findings; others streamed |
+| Web testing | ffuf, nikto, sqlmap, whatweb, sslscan, gobuster, wafw00f, wpscan | streamed output |
 | Hash cracking | john, hashcat | streamed output (local hash files; no scope needed) |
 | Traffic | tshark | streamed output; adjustable packet count with presets (0 = until stopped) |
 
@@ -61,6 +61,7 @@ tool-detection, and a live command preview.
   headless-browser tool is a planned addition.)
 - **Pivoting** — click a host on the network map to launch a follow-up scan on
   just that host.
+- **Verify → fix → retest** — every mapped finding carries safe steps to confirm the exposure is real, how to fix it, and how to retest, with one-click-copy commands (in the Knowledge page, the Findings detail, and the exported report).
 - **Visualizations** — severity distribution, by-host / by-tool bar lists, an
   nmap host/port map, and a radial network map, all theme-aware and
   dependency-free.
@@ -130,7 +131,7 @@ Builds are unsigned. First launch: right-click the app → Open, or
 ## Tests
 
 ```sh
-npm test                # vitest: 88 tests (logic + components) across 18 files
+npm test                # vitest: 92 tests (logic + components) across 19 files
 npm run test:coverage   # same, with a V8 coverage report
 npm run lint            # tsc --noEmit (type-check)
 
@@ -155,7 +156,7 @@ src/
     tools.ts         tool catalog across the 4 domains (metadata-driven)
     argv.ts          build a command line from a preset + params
     scope.ts         authorized-target matching + validation (UI side)
-    knowledge.ts     remediation reference
+    knowledge.ts     verify / fix / retest reference per finding
     severity.ts      severity ordering / labels
     api.ts           Tauri bridge (invoke + events) with browser fallback
     store.tsx        app state (scope, runs, tool status, theme, modes)
@@ -171,7 +172,7 @@ src/
   styles/            design system (tokens.css + app.css)
   views/
     AppShell.tsx, SideNav.tsx
-    components/       Icon, charts, NetworkMap, Gallery, ToolInstall
+    components/       Icon, charts, NetworkMap, Gallery, ToolInstall, CommandSteps
     pages/           Dashboard, Playbooks, ToolkitPage (runner), Findings,
                      Changes, Compliance, Scope, Knowledge, Settings
 src-tauri/src/

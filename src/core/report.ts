@@ -34,9 +34,12 @@ export function buildReportHtml(findings: Finding[], meta: ReportMeta = {}): str
   const sections = SEV_ORDER.filter((s) => counts[s] > 0).map((s) => {
     const rows = sortBySeverity(findings.filter((f) => f.severity === s)).map((f) => {
       const rem = getRemediation(f.remediationKey);
+      const codeify = (x: string) => esc(x).replace(/`([^`]+)`/g, "<code>$1</code>");
+      const list = (label: string, items: string[]) =>
+        items.length ? `<div class="sub"><b>${label}.</b><ul>${items.map((i) => `<li>${codeify(i)}</li>`).join("")}</ul></div>` : "";
       const fix = rem
-        ? `<div class="fix"><b>Remediation.</b><ul>${rem.remediation.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` +
-          `<div class="refs">${rem.references.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(" · ")}</div></div>`
+        ? `<div class="fix">${list("Verify", rem.verify)}${list("Remediation", rem.remediation)}${list("Retest", rem.retest)}` +
+          `<div class="refs">${rem.references.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(" \u00b7 ")}</div></div>`
         : "";
       return `<tr><td class="t">${esc(f.title)}</td><td class="m">${esc(f.target)}</td><td class="m">${esc(f.evidence)}</td></tr>` +
         (fix ? `<tr><td colspan="3">${fix}</td></tr>` : "");
@@ -67,6 +70,8 @@ export function buildReportHtml(findings: Finding[], meta: ReportMeta = {}): str
   td.m{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#56545f}
   .fix{background:#faf9f7;border-left:3px solid var(--red);padding:8px 12px;margin:4px 0;border-radius:4px}
   .fix ul{margin:6px 0 6px 18px}
+  .fix .sub{margin:6px 0}
+  .fix code{background:#f1f0ee;border:1px solid #e0dfdb;border-radius:4px;padding:0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
   .refs{font-size:11px;color:#6c6a76}
   .refs a{color:#2f6fd0;text-decoration:none}
   table.hosts{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}

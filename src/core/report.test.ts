@@ -29,3 +29,12 @@ describe("report", () => {
     expect(buildReportHtml([])).toContain("No findings");
   });
 });
+
+describe("report verify/retest", () => {
+  it("includes verify steps and renders commands as code", () => {
+    const html = buildReportHtml(findings, { generatedAt: 0 });
+    expect(html).toContain("Verify");
+    expect(html).toContain("Retest");
+    expect(html).toContain("<code>");
+  });
+});

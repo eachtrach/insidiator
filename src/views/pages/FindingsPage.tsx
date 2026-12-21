@@ -8,6 +8,7 @@ import { getRemediation } from "../../core/knowledge";
 import { StackedSeverity, BarList, HostPortMap, severityCounts } from "../components/charts";
 import { NetworkMap } from "../components/NetworkMap";
 import { buildReportHtml, reportFileName } from "../../core/report";
+import { CommandSteps } from "../components/CommandSteps";
 import type { Severity } from "../../core/types";
 
 function NetworkMapCard({ findings }: { findings: import("../../core/types").Finding[] }) {
@@ -116,10 +117,12 @@ export function FindingsPage() {
                       <tr>
                         <td></td>
                         <td colSpan={3} style={{ background: "var(--surface-2)" }}>
-                          <div style={{ fontWeight: 600, marginBottom: 6 }}>Remediation — {rem.title}</div>
+                          <div style={{ fontWeight: 600, marginBottom: 6 }}>{rem.title}</div>
                           <div className="dim" style={{ marginBottom: 8 }}>{rem.summary}</div>
-                          <ul style={{ margin: "0 0 8px 18px" }}>{rem.remediation.map((r, i) => <li key={i}>{r}</li>)}</ul>
-                          <div className="pill-row">{rem.references.map((ref) => (
+                          <div className="fix-block"><div className="fix-label">1 · Verify it's real</div><CommandSteps steps={rem.verify} /></div>
+                          <div className="fix-block"><div className="fix-label">2 · Fix</div><CommandSteps steps={rem.remediation} /></div>
+                          <div className="fix-block"><div className="fix-label">3 · Retest</div><CommandSteps steps={rem.retest} /></div>
+                          <div className="pill-row" style={{ marginTop: 10 }}>{rem.references.map((ref) => (
                             <a key={ref.url} className="badge" href={ref.url} target="_blank" rel="noreferrer">{ref.label} <Icon name="ext" size={11} /></a>
                           ))}</div>
                         </td>

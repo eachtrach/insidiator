@@ -26,3 +26,12 @@ describe("remediation knowledge base", () => {
     for (const k of keys) expect(getRemediation(k), `missing KB entry: ${k}`).toBeTruthy();
   });
 });
+
+describe("verify and retest", () => {
+  it("every entry has verify and retest steps", () => {
+    for (const k of KNOWLEDGE) {
+      expect(k.verify.length, k.key).toBeGreaterThan(0);
+      expect(k.retest.length, k.key).toBeGreaterThan(0);
+    }
+  });
+});

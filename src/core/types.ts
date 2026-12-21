@@ -97,6 +97,8 @@ export interface RemediationItem {
   severity: Severity;
   summary: string;
   detection: string;   // what signal flags this
+  verify: string[];    // safe steps to confirm the exposure is real
   remediation: string[];
+  retest: string[];    // how to confirm it is fixed
   references: { label: string; url: string }[];
 }

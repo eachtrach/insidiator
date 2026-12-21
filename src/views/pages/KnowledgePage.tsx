@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AppShell } from "../AppShell";
 import { Icon } from "../components/Icon";
+import { CommandSteps } from "../components/CommandSteps";
 import { KNOWLEDGE } from "../../core/knowledge";
 import { SEV_CLASS, SEV_LABEL, sortBySeverity } from "../../core/severity";
 
@@ -29,9 +30,9 @@ export function KnowledgePage() {
               </div>
               <p className="dim" style={{ marginTop: 0 }}>{k.summary}</p>
               <div className="field"><label>Detection signal</label><div className="muted">{k.detection}</div></div>
-              <div className="field"><label>Remediation</label>
-                <ul style={{ margin: "2px 0 0 18px" }}>{k.remediation.map((r, i) => <li key={i}>{r}</li>)}</ul>
-              </div>
+              <div className="field"><label>How to verify</label><CommandSteps steps={k.verify} /></div>
+              <div className="field"><label>Remediation</label><CommandSteps steps={k.remediation} /></div>
+              <div className="field"><label>Retest after fixing</label><CommandSteps steps={k.retest} /></div>
               <div className="pill-row">{k.references.map((ref) => (
                 <a key={ref.url} className="badge" href={ref.url} target="_blank" rel="noreferrer">{ref.label} <Icon name="ext" size={11} /></a>
               ))}</div>

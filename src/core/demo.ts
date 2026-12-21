@@ -160,6 +160,16 @@ function tsharkDemo(count: number): DemoResult {
 }
 
 export function demoFor(toolId: string, opts: { count?: number } = {}): DemoResult {
+  const lines: Record<string, string[]> = {
+    masscan: ["Starting masscan 1.3.2", "Discovered open port 443/tcp on 192.168.86.10", "Discovered open port 22/tcp on 192.168.86.10", "Discovered open port 445/tcp on 192.168.86.20"],
+    subfinder: ["[INF] Enumerating subdomains for example.com", "www.example.com", "api.example.com", "vpn.example.com", "[INF] Found 3 subdomains"],
+    whatweb: ["https://demo.example.com [200 OK] nginx[1.25.3], HTTPServer[nginx/1.25.3], Country[US]"],
+    sslscan: ["Testing SSL server demo.example.com on port 443", "  TLSv1.0   disabled", "  TLSv1.2   enabled", "  TLSv1.3   enabled", "  Accepted  TLSv1.3  TLS_AES_256_GCM_SHA384"],
+    gobuster: ["/admin                (Status: 301)", "/login                (Status: 200)", "/.git                 (Status: 403)", "Finished"],
+    wafw00f: ["Checking https://demo.example.com", "The site is behind Cloudflare (Cloudflare Inc.) WAF.", "Number of requests: 2"],
+    wpscan: ["[+] URL: https://blog.example.com/", "[+] WordPress version 6.4.2 identified", "[+] 2 vulnerabilities identified", "[i] Plugin(s): contact-form-7"],
+  };
+  if (lines[toolId]) return { target: "", lines: lines[toolId], findings: [] };
   switch (toolId) {
     case "nmap": return nmapDemo();
     case "nuclei": return nucleiDemo();

@@ -78,6 +78,38 @@ export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, s
       }
       break;
     }
+    case "masscan": {
+      target = need("target", "Target");
+      argv = [...preset.flags, target].filter(Boolean);
+      break;
+    }
+    case "subfinder": {
+      target = need("target", "Domain");
+      argv = ["-d", target, ...preset.flags].filter(Boolean);
+      break;
+    }
+    case "whatweb":
+    case "wafw00f": {
+      target = need("target", "URL");
+      argv = [...preset.flags, target].filter(Boolean);
+      break;
+    }
+    case "sslscan": {
+      target = need("target", "Host");
+      argv = [...preset.flags, target].filter(Boolean);
+      break;
+    }
+    case "gobuster": {
+      target = need("target", "Base URL");
+      const wl = need("wordlist", "Wordlist");
+      argv = ["dir", "-u", target, "-w", wl, ...preset.flags].filter(Boolean);
+      break;
+    }
+    case "wpscan": {
+      target = need("target", "Site URL");
+      argv = ["--url", target, ...preset.flags].filter(Boolean);
+      break;
+    }
     default:
       argv = [...preset.flags];
   }

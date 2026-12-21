@@ -16,6 +16,13 @@ pub fn binary_for(id: &str) -> Option<&'static str> {
         "john" => "john",
         "hashcat" => "hashcat",
         "tshark" => "tshark",
+        "masscan" => "masscan",
+        "subfinder" => "subfinder",
+        "whatweb" => "whatweb",
+        "sslscan" => "sslscan",
+        "gobuster" => "gobuster",
+        "wafw00f" => "wafw00f",
+        "wpscan" => "wpscan",
         _ => return None,
     })
 }
