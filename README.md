@@ -11,6 +11,21 @@ Built with Tauri 2 (Rust) + React 19 + TypeScript.
 
 <img width="1005" height="871" alt="image" src="https://github.com/user-attachments/assets/eeaf13d5-fdc0-4e66-99d4-054caecfa646" />
 
+## Download
+
+Get the latest `.dmg` from
+[**Releases**](https://github.com/eachtrach/insidiator/releases/latest) (Apple
+Silicon Macs only). Open it and drag Insidiator to Applications.
+
+The app isn't signed by a registered Apple developer, so macOS blocks a
+downloaded copy the first time. To allow it, run:
+
+```sh
+xattr -cr /Applications/Insidiator.app
+```
+
+The security tools aren't included. Install the ones you want from **Settings**.
+
 ## What it is, and what it is not
 
 - **It is** a launcher, orchestration, and reporting layer. It shells out to
@@ -29,9 +44,14 @@ in the UI (`src/core/scope.ts`) and again in the Rust backend
 entirely inside a scope entry, and URLs are checked by their real host. Both
 checks run against the same test cases (`src/core/scope-cases.json`).
 
-**Limits:** the check covers the target field. Extra flags (Expert mode) are
-passed to nmap as typed and are not checked, and the backend trusts the scope
-list the UI sends it. Treat the gate as protection against mistakes, not as a
+nmap's "Extra flags" (Expert mode) go through a list of allowed options
+(`src/core/nmap-flags.json`), also checked on both sides, so they can't add
+targets. Options that name other hosts, read target lists, or write files are
+rejected.
+
+**Limits:** the backend trusts the scope list the UI sends it, and tools follow
+their own rules once they start (a web scanner may follow a redirect to another
+host, for example). Treat the gate as protection against mistakes, not as a
 sandbox.
 
 Playbooks and map-pivot
@@ -139,13 +159,14 @@ npm run dev            # UI-only preview in a browser (no backend; use Demo mode
 npm run tauri build    # output in src-tauri/target/release/bundle/
 ```
 
-Builds are unsigned. First launch: right-click the app → Open, or
-`xattr -cr /Applications/Insidiator.app`.
+Builds are unsigned, so see [Download](#download) for the first launch on another
+Mac. To publish a build, upload the `.dmg` to a GitHub Release. `.dmg` files are
+ignored by git, so builds don't pile up in the repo history.
 
 ## Tests
 
 ```sh
-npm test                # vitest: 122 tests (logic + components) across 20 files
+npm test                # vitest: 159 tests (logic + components) across 21 files
 npm run test:coverage   # same, with a V8 coverage report
 npm run lint            # tsc --noEmit (type-check)
 
@@ -170,6 +191,7 @@ src/
     tools.ts         tool catalog across the 4 domains (metadata-driven)
     argv.ts          build a command line from a preset + params
     scope.ts         authorized-target matching + validation (UI side)
+    nmapFlags.ts     allowed nmap options (UI side)
     knowledge.ts     verify / fix / retest reference per finding
     severity.ts      severity ordering / labels
     api.ts           Tauri bridge (invoke + events) with browser fallback
@@ -194,7 +216,8 @@ src-tauri/src/
                      cancel_scan, scope_check, install_tool, setup_bpf_permissions)
   runner.rs          spawn, stream stdout/stderr, scope gate, parse, cancel
   installer.rs       fetch+verify managed tools; one-click brew
-  scope.rs           authorized-target matching (backend, authoritative)
+  scope.rs           authorized-target matching (backend)
+  nmap_args.rs       allowed nmap options (backend)
   tools.rs           id->binary map + PATH / managed detection
   parse/nmap.rs      nmap XML -> findings
   parse/nuclei.rs    nuclei JSONL -> findings

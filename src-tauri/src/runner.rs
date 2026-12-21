@@ -33,6 +33,11 @@ pub fn start(app: AppHandle, reg: Registry, req: StartScanReq) -> Result<(), Str
         ));
     }
 
+    // Extra flags must not add targets the scope check never saw.
+    if req.binary == "nmap" && !crate::nmap_args::only_scans(&req.argv, &req.target) {
+        return Err("Blocked: these nmap options could scan something other than the target.".into());
+    }
+
     let run_id = req.run_id.clone();
     let mut argv = req.argv.clone();
     // Parser-specific structured export: nmap -> XML, nuclei -> JSONL.

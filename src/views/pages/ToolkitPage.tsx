@@ -59,7 +59,7 @@ function RunPanel({ tool }: { tool: ToolDef }) {
   useEffect(() => { setPresetId(tool.presets[0]?.id ?? ""); setVals({}); setActiveRunId(null); }, [tool.id]);
 
   const preset = tool.presets.find((p) => p.id === presetId) ?? tool.presets[0];
-  const built = useMemo(() => (preset ? buildArgv(tool, preset, vals) : { argv: [], target: "", missing: [] }), [tool, preset, vals]);
+  const built = useMemo(() => (preset ? buildArgv(tool, preset, vals) : { argv: [], target: "", missing: [], error: undefined }), [tool, preset, vals]);
   const scopeRes = tool.needsScope ? checkScope(built.target, scope) : { allowed: true, reason: "No scope required." };
   const targetErr = tool.needsScope && built.target ? validateTarget(built.target) : null;
   const st = toolStatus[tool.id];
@@ -138,7 +138,7 @@ function RunPanel({ tool }: { tool: ToolDef }) {
     } else if (activeRunId) { cancelScan(activeRunId); }
   }
 
-  const liveReady = inTauri && !!st?.installed && built.missing.length === 0 && !targetErr && (!tool.needsScope || scopeRes.allowed);
+  const liveReady = inTauri && !!st?.installed && built.missing.length === 0 && !built.error && !targetErr && (!tool.needsScope || scopeRes.allowed);
   const canRun = !running && !!preset && (demoMode || liveReady);
 
   return (
@@ -206,6 +206,10 @@ function RunPanel({ tool }: { tool: ToolDef }) {
             </div>
           );
         })}
+
+        {!demoMode && built.error && (
+          <div className="banner warn" style={{ marginBottom: 12 }}><Icon name="x" /><div>Extra flags: {built.error}</div></div>
+        )}
 
         {!demoMode && tool.needsScope && built.target && (
           targetErr ? (

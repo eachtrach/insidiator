@@ -1,6 +1,7 @@
 import type { ToolDef, ToolPreset } from "./types";
+import { checkNmapFlags } from "./nmapFlags";
 
-export interface BuiltCommand { argv: string[]; target: string; missing: string[]; }
+export interface BuiltCommand { argv: string[]; target: string; missing: string[]; error?: string; }
 
 function splitExtra(s: string | undefined): string[] {
   if (!s) return [];
@@ -21,14 +22,17 @@ export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, s
   };
   let argv: string[] = [];
   let target = "";
+  let error: string | undefined;
 
   switch (tool.id) {
     case "nmap": {
       target = need("target", "Target");
       // -Pn is on by default (v.pn undefined), but is skipped for host
       // discovery (-sn), where pinging is the whole point.
+      const extra = splitExtra(v.extra);
+      error = checkNmapFlags(extra) ?? undefined;
       const pn = v.pn !== "false" && preset.id !== "ping";
-      argv = [...preset.flags, ...(pn ? ["-Pn"] : []), ...splitExtra(v.extra), target].filter(Boolean);
+      argv = [...preset.flags, ...(pn ? ["-Pn"] : []), ...extra, target].filter(Boolean);
       break;
     }
     case "nuclei": {
@@ -117,5 +121,5 @@ export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, s
     default:
       argv = [...preset.flags];
   }
-  return { argv, target, missing };
+  return { argv, target, missing, error };
 }

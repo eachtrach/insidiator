@@ -26,5 +26,11 @@
   {"target":"010.0.0.5","scope":["10.0.0.5"],"allowed":false},
   {"target":"192.168.86.0.0","scope":["192.168.86.0/24"],"allowed":false},
   {"target":"","scope":["good.com"],"allowed":false},
-  {"target":"good.com","scope":[],"allowed":false}
+  {"target":"good.com","scope":[],"allowed":false},
+  {"target":"https://good.com/a,evil.com","scope":["good.com"],"allowed":false},
+  {"target":"evil.com,a.good.com","scope":["*.good.com"],"allowed":false},
+  {"target":"https://good.com/a%2Cb","scope":["good.com"],"allowed":true},
+  {"target":"https://FUZZ.good.com/","scope":["*.good.com"],"allowed":true},
+  {"target":"evil.com\uff0f.good.com","scope":["*.good.com"],"allowed":false},
+  {"target":"https://good.com:8443","scope":["good.com"],"allowed":true}
 ]

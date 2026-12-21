@@ -32,3 +32,6 @@ pnpm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# App builds: published as GitHub Releases, not committed
+*.dmg

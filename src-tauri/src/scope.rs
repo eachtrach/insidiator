@@ -92,7 +92,7 @@ pub fn normalize_target(raw: &str) -> String {
 
 /// Reject shapes a tool could read differently than this check does.
 fn well_formed(raw: &str) -> bool {
-    if raw.starts_with('-') || raw.contains(|c: char| c.is_whitespace() || c == '\\') {
+    if raw.starts_with('-') || raw.contains(|c: char| c.is_whitespace() || c == '\\' || c == ',') {
         return false;
     }
     let (rest, had_scheme) = strip_scheme(raw);
@@ -106,6 +106,17 @@ fn well_formed(raw: &str) -> bool {
         }
     }
     let host = normalize_target(raw);
+    let valid = if let Some(v6) = host.strip_prefix('[') {
+        let (addr, port) = v6.split_once(']').unwrap_or(("", "x"));
+        !addr.is_empty()
+            && addr.bytes().all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.')
+            && port.strip_prefix(':').unwrap_or(port).bytes().all(|b| b.is_ascii_digit())
+    } else {
+        host.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    };
+    if !valid {
+        return false;
+    }
     let numeric = host.bytes().all(|b| b.is_ascii_digit() || b == b'.');
     !host.is_empty() && (!numeric || ip_to_int(&host).is_some())
 }

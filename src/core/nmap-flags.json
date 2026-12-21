@@ -1,0 +1,11 @@
+{
+  "plain": ["-O","-A","-F","-r","-n","-R","-f","-Pn","-PE","-PP","-PM","-PR",
+    "--open","--reason","--packet-trace","--traceroute","--osscan-limit","--osscan-guess",
+    "--version-light","--version-all","--version-trace","--system-dns","--defeat-rst-ratelimit",
+    "--privileged","--unprivileged","--badsum"],
+  "value": ["-p","-T","-e","-g","--top-ports","--port-ratio","--exclude","--exclude-ports","--script",
+    "--script-timeout","--min-rate","--max-rate","--min-parallelism","--max-parallelism",
+    "--min-hostgroup","--max-hostgroup","--min-rtt-timeout","--max-rtt-timeout",
+    "--initial-rtt-timeout","--max-retries","--host-timeout","--scan-delay","--max-scan-delay",
+    "--version-intensity","--max-os-tries","--mtu","--data-length","--ttl","--source-port","--stats-every"]
+}

@@ -1,5 +1,6 @@
 mod installer;
 mod model;
+mod nmap_args;
 mod parse;
 mod runner;
 mod scope;

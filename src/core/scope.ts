@@ -113,7 +113,11 @@ export function validateTarget(raw: string): string | null {
   if (/[\s\\]/.test(t)) return "A target can't contain spaces or backslashes.";
   if (t.startsWith("-")) return "A target can't start with a dash.";
 
+  // nuclei and httpx split their target on commas and would scan each part.
+  if (t.includes(",")) return "Enter one target at a time. In a URL, write a comma as %2C.";
+
   const host = normalizeTarget(t);
+  if (!/^([a-z0-9._-]+|\[[0-9a-f:.]+\])(:\d*)?$/i.test(host)) return `"${host}" is not a valid host name.`;
   // Without a scheme, a trailing /number is a CIDR suffix.
   const suffix = SCHEME.test(t) ? null : t.match(/^([^/]+)\/(\d+)$/);
   if (suffix) {

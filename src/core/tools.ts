@@ -27,7 +27,7 @@ export const TOOLS: ToolDef[] = [
     params: [
       { key: "target", label: "Target", kind: "text", placeholder: "10.0.0.0/24 or host.example.com", isTarget: true, help: "Must be in authorized scope." },
       { key: "pn", label: "Skip host discovery (-Pn)", kind: "bool", default: true, help: "Treat hosts as online and scan anyway. Useful when hosts block ping. Ignored for Host discovery." },
-      { key: "extra",  label: "Extra flags", kind: "text", placeholder: "e.g. --top-ports 200", help: "Optional, appended as-is.", advanced: true },
+      { key: "extra",  label: "Extra flags", kind: "text", placeholder: "e.g. --top-ports 200", help: "Optional nmap options. Targets go in the Target field.", advanced: true },
     ],
   },
   {
