@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Finding, Severity } from "../../core/types";
 import { SEV_LABEL, SEV_CLASS, SEV_ORDER, sevRank } from "../../core/severity";
 import { SEV_COLOR } from "./charts";
+import { Icon } from "./Icon";
 
 interface PortCell { port: string; proto: string; svc: string; sev: Severity; }
 interface HostNode { host: string; ports: PortCell[]; sev: Severity; }
@@ -28,7 +29,7 @@ function subnetLabel(hosts: HostNode[]): string {
   return hosts.length === 1 ? hosts[0].host : "Targets";
 }
 
-export function NetworkMap({ findings }: { findings: Finding[] }) {
+export function NetworkMap({ findings, onPivot }: { findings: Finding[]; onPivot?: (host: string) => void }) {
   const hosts = build(findings);
   const [sel, setSel] = useState<string | null>(null);
   if (hosts.length === 0) return null;
@@ -78,7 +79,7 @@ export function NetworkMap({ findings }: { findings: Finding[] }) {
 
       {selected && (
         <div className="card" style={{ marginTop: 12, background: "var(--surface-2)" }}>
-          <div className="row"><b className="mono">{selected.host}</b><span className="spacer" /><span className="muted" style={{ fontSize: 12 }}>{selected.ports.length} open ports</span></div>
+          <div className="row"><b className="mono">{selected.host}</b><span className="spacer" />{onPivot && <button className="btn sm" onClick={() => onPivot(selected.host)}><Icon name="play" size={13} /> Scan this host</button>}<span className="muted" style={{ fontSize: 12 }}>{selected.ports.length} open ports</span></div>
           <div className="pill-row" style={{ marginTop: 10 }}>
             {selected.ports.sort((a, b) => +a.port - +b.port).map((p) => (
               <span key={p.port + p.proto} className={"badge " + SEV_CLASS[p.sev]} title={`${p.svc} · ${p.proto}`}>

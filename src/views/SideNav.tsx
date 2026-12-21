@@ -1,11 +1,12 @@
 import { Icon } from "./components/Icon";
 import { useStore } from "../core/store";
 
-export type Page = "dashboard" | "recon" | "web" | "cracking" | "traffic" | "scope" | "findings" | "knowledge" | "settings";
+export type Page = "dashboard" | "playbooks" | "recon" | "web" | "cracking" | "traffic" | "scope" | "findings" | "changes" | "compliance" | "knowledge" | "settings";
 
 const NAV: { group: string; items: { id: Page; label: string; icon: string }[] }[] = [
   { group: "Overview", items: [
     { id: "dashboard", label: "Dashboard", icon: "shield" },
+    { id: "playbooks", label: "Playbooks", icon: "play" },
   ]},
   { group: "Toolkits", items: [
     { id: "recon",    label: "Recon & scanning", icon: "radar" },
@@ -15,6 +16,8 @@ const NAV: { group: string; items: { id: Page; label: string; icon: string }[] }
   ]},
   { group: "Workspace", items: [
     { id: "findings",  label: "Findings",  icon: "list" },
+    { id: "changes",   label: "Changes",   icon: "history" },
+    { id: "compliance", label: "Compliance", icon: "clipboard" },
     { id: "scope",     label: "Scope",     icon: "check" },
     { id: "knowledge", label: "Knowledge", icon: "book" },
     { id: "settings",  label: "Settings",  icon: "gear" },

@@ -5,6 +5,9 @@ import { SideNav, type Page } from "./views/SideNav";
 import { detectTools, openExternal } from "./core/api";
 import { TOOLS } from "./core/tools";
 import { Dashboard } from "./views/pages/Dashboard";
+import { PlaybooksPage } from "./views/pages/PlaybooksPage";
+import { ChangesPage } from "./views/pages/ChangesPage";
+import { CompliancePage } from "./views/pages/CompliancePage";
 import { ToolkitPage } from "./views/pages/ToolkitPage";
 import { ScopePage } from "./views/pages/ScopePage";
 import { FindingsPage } from "./views/pages/FindingsPage";
@@ -38,11 +41,14 @@ function Router() {
     <div className="shell">
       <SideNav page={page} onNav={setPage} />
       {page === "dashboard" && <Dashboard onNav={setPage} />}
+      {page === "playbooks" && <PlaybooksPage />}
       {(page === "recon" || page === "web" || page === "cracking" || page === "traffic") && (
         <ToolkitPage key={page} domain={page} />
       )}
       {page === "scope" && <ScopePage />}
       {page === "findings" && <FindingsPage />}
+      {page === "changes" && <ChangesPage />}
+      {page === "compliance" && <CompliancePage />}
       {page === "knowledge" && <KnowledgePage />}
       {page === "settings" && <SettingsPage />}
     </div>

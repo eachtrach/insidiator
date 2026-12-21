@@ -7,6 +7,7 @@ import { SEV_CLASS, SEV_LABEL, sortBySeverity, SEV_ORDER } from "../../core/seve
 import { getRemediation } from "../../core/knowledge";
 import { StackedSeverity, BarList, HostPortMap, severityCounts } from "../components/charts";
 import { NetworkMap } from "../components/NetworkMap";
+import { buildReportHtml, reportFileName } from "../../core/report";
 import type { Severity } from "../../core/types";
 
 function NetworkMapCard({ findings }: { findings: import("../../core/types").Finding[] }) {
@@ -34,6 +35,15 @@ export function FindingsPage() {
   all.forEach((f) => { const n = getTool(f.toolId)?.name || f.toolId; toolCounts.set(n, (toolCounts.get(n) || 0) + 1); });
   const toolItems = [...toolCounts].map(([label, value]) => ({ label, value }));
 
+  function exportReport() {
+    const html = buildReportHtml(all, { generatedAt: Date.now() });
+    const blob = new Blob([html], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = reportFileName();
+    a.click();
+  }
+
   function exportJson() {
     const blob = new Blob([JSON.stringify(all, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -45,6 +55,7 @@ export function FindingsPage() {
   return (
     <AppShell title="Findings" subtitle="Everything surfaced across this session's scans."
       actions={<>
+        <button className="btn sm" onClick={exportReport} disabled={all.length === 0}>Export report</button>
         <button className="btn sm" onClick={exportJson} disabled={all.length === 0}>Export JSON</button>
         <button className="btn ghost sm" onClick={clearRuns} disabled={runs.length === 0}>Clear</button>
       </>}>

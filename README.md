@@ -64,6 +64,28 @@ For a quick UI-only preview in a browser (no scanning, no tool detection):
 npm run dev            # http://localhost:5273
 ```
 
+## Workflows
+
+Beyond running single tools, Insidiator adds higher-level workflows:
+
+- **Playbooks** — one-click chains. "External recon" scans a target with nmap,
+  then automatically runs nuclei against every web service it finds, aggregates
+  everything, and feeds the Findings page. Each step streams live and is
+  scope-gated.
+- **Report export** — from Findings, export a branded, print-ready HTML report
+  (executive summary, findings grouped by severity with remediation, host
+  breakdown). Open it and print to PDF.
+- **Changes** — scan a target, scan it again later, and see what is new, what
+  was resolved, and what is unchanged.
+- **Compliance** — map findings to a control framework (NIST SP 800-53 or CIS
+  Controls v8) with pass/fail per control.
+- **Web services gallery** — a preview tile per discovered web service, shown
+  after a recon playbook.
+- **Pivoting** — click a host on the network map to launch a follow-up scan on
+  just that host.
+
+Everything works in Demo mode too.
+
 ## Modes
 
 Two toggles live in the top bar (and in Settings):
