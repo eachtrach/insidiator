@@ -14,14 +14,14 @@ describe("tool catalog integrity", () => {
       expect(t.presets.length, t.id).toBeGreaterThan(0);
       expect(t.params.length, t.id).toBeGreaterThan(0);
       expect(["recon", "web", "cracking", "traffic"]).toContain(t.domain);
-      expect(["fetch", "brew"]).toContain(t.install);
+      expect(["fetch", "brew", "gem", "pip"]).toContain(t.install);
     }
   });
   it("structured tools declare a parser", () => {
     for (const t of TOOLS) if (t.structured) expect(t.parser, t.id).toBeTruthy();
   });
-  it("brew-install tools declare a formula", () => {
-    for (const t of TOOLS) if (t.install === "brew") expect(t.formula, t.id).toBeTruthy();
+  it("package-manager tools declare a formula", () => {
+    for (const t of TOOLS) if (t.install !== "fetch") expect(t.formula, t.id).toBeTruthy();
   });
   it("preset ids are unique within each tool", () => {
     for (const t of TOOLS) {

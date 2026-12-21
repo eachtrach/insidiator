@@ -36,7 +36,7 @@ Four domains, driven by a metadata catalog (`src/core/tools.ts`):
 | Domain | Tools | Results |
 |---|---|---|
 | Recon & scanning | **nmap**, **nuclei**, masscan, subfinder | nmap/nuclei parsed into structured findings; others streamed |
-| Web testing | ffuf, nikto, sqlmap, whatweb, sslscan, gobuster, wafw00f, wpscan | streamed output |
+| Web testing | ffuf, nikto, sqlmap, httpx, sslscan, gobuster, wafw00f, wpscan | streamed output |
 | Hash cracking | john, hashcat | streamed output (local hash files; no scope needed) |
 | Traffic | tshark | streamed output; adjustable packet count with presets (0 = until stopped) |
 
@@ -88,10 +88,12 @@ In **Settings** (and on each toolkit's "not detected" panel) every tool has an
   release (ffuf v2.3.0, nuclei v3.11.1), verifies its SHA256, and drops the
   binary in the app's own data folder. Nothing is bundled into the installer and
   nothing touches your system dirs.
-- **nmap, nikto, sqlmap, john, hashcat, tshark** install via a one-click
-  `brew install`. These aren't bundled on purpose: some are GPL/NPSL-licensed
-  (redistribution strings attached) and some (nmap raw sockets, tshark packet
-  capture) need OS-level privileges that bundling can't grant anyway.
+- Most other tools install via a one-click package-manager command: `brew`
+  for nmap, nikto, sqlmap, john, hashcat, tshark, masscan, subfinder, httpx,
+  sslscan, gobuster; `gem` for wpscan; `pipx` for wafw00f. They aren't bundled
+  on purpose: some are GPL/NPSL-licensed (redistribution strings attached) and
+  some (nmap raw sockets, tshark packet capture) need OS-level privileges that
+  bundling can't grant anyway.
 
 A managed (fetched) binary is always preferred over one on your PATH. For live
 packet capture, tshark also needs the ChmodBPF helper; the app detects the BPF

@@ -18,7 +18,7 @@ pub fn binary_for(id: &str) -> Option<&'static str> {
         "tshark" => "tshark",
         "masscan" => "masscan",
         "subfinder" => "subfinder",
-        "whatweb" => "whatweb",
+        "httpx" => "httpx",
         "sslscan" => "sslscan",
         "gobuster" => "gobuster",
         "wafw00f" => "wafw00f",
@@ -38,10 +38,30 @@ fn which(bin: &str) -> Option<PathBuf> {
     None
 }
 
+fn strip_ansi(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\x1b' {
+            // skip CSI sequence: ESC [ ... <final byte 0x40-0x7e>
+            if chars.peek() == Some(&'[') {
+                chars.next();
+                while let Some(&n) = chars.peek() {
+                    chars.next();
+                    if ('@'..='~').contains(&n) { break; }
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 fn version_at(path: &PathBuf) -> Option<String> {
     let out = Command::new(path).arg("--version").output().ok()?;
     let text = if !out.stdout.is_empty() { out.stdout } else { out.stderr };
-    let s = String::from_utf8_lossy(&text);
+    let s = strip_ansi(&String::from_utf8_lossy(&text));
     s.lines().next().map(|l| l.trim().chars().take(60).collect())
 }
 

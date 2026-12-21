@@ -88,7 +88,11 @@ export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, s
       argv = ["-d", target, ...preset.flags].filter(Boolean);
       break;
     }
-    case "whatweb":
+    case "httpx": {
+      target = need("target", "URL/host");
+      argv = ["-u", target, ...preset.flags].filter(Boolean);
+      break;
+    }
     case "wafw00f": {
       target = need("target", "URL");
       argv = [...preset.flags, target].filter(Boolean);

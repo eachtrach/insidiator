@@ -5,10 +5,14 @@ import type { ToolDef } from "../../core/types";
 /** Install button + streamed output. fetch = download verified binary; brew = run Homebrew. */
 export function ToolInstall({ tool, compact }: { tool: ToolDef; compact?: boolean }) {
   const { installing, log, note, run, available } = useInstaller(tool);
-  const label = tool.install === "fetch" ? "Install" : "Install with Homebrew";
-  const sub = tool.install === "fetch"
-    ? "Downloads the verified official binary into the app. No terminal needed."
-    : `Runs ${tool.brew}. Needs Homebrew.`;
+  const label =
+    tool.install === "fetch" ? "Install"
+    : tool.install === "gem" ? "Install with gem"
+    : tool.install === "pip" ? "Install with pipx"
+    : "Install with Homebrew";
+  const sub =
+    tool.install === "fetch" ? "Downloads the verified official binary into the app. No terminal needed."
+    : `Runs ${tool.brew}.`;
 
   return (
     <div className={compact ? "" : "banner warn"} style={compact ? {} : { flexDirection: "column", alignItems: "stretch" }}>

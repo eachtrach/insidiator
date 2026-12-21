@@ -43,8 +43,8 @@ export interface ToolDef {
   /** Requires a target inside authorized scope before it may run. */
   needsScope: boolean;
   /** How Insidiator can install it: "fetch" (download verified binary) or "brew". */
-  install: "fetch" | "brew";
-  /** Homebrew formula (for install === "brew"). */
+  install: "fetch" | "brew" | "gem" | "pip";
+  /** Package name for brew/gem/pip install. */
   formula?: string;
 }
 

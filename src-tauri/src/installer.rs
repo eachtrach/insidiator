@@ -149,24 +149,35 @@ fn find_bin(root: &PathBuf, name: &str) -> Option<PathBuf> {
     None
 }
 
-fn brew_path() -> String {
-    for p in ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] {
-        if std::path::Path::new(p).is_file() {
-            return p.to_string();
+/// Resolve a program the way a GUI-launched app must: PATH, then common
+/// package-manager locations (Finder launches have a minimal PATH).
+fn find_program(name: &str) -> String {
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path) {
+            let c = dir.join(name);
+            if c.is_file() {
+                return c.to_string_lossy().to_string();
+            }
         }
     }
-    "brew".to_string()
+    for dir in ["/opt/homebrew/bin", "/usr/local/bin", "/opt/homebrew/opt/ruby/bin", "/usr/bin"] {
+        let c = format!("{dir}/{name}");
+        if std::path::Path::new(&c).is_file() {
+            return c;
+        }
+    }
+    name.to_string()
 }
 
-fn do_brew(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
-    line(app, id, format!("Running: brew install {formula}"));
-    let mut child = Command::new(brew_path())
-        .arg("install")
-        .arg(formula)
+/// Run an install command, streaming its output to the UI.
+fn stream_cmd(app: &AppHandle, id: &str, program: &str, args: &[&str], hint: &str) -> Result<(), String> {
+    line(app, id, format!("Running: {} {}", program_display(program), args.join(" ")));
+    let mut child = Command::new(program)
+        .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("Could not start brew: {e}. Install Homebrew from https://brew.sh"))?;
+        .map_err(|e| format!("Could not start {}: {e}. {hint}", program_display(program)))?;
 
     let app2 = app.clone();
     let id2 = id.to_string();
@@ -188,8 +199,24 @@ fn do_brew(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err(format!("brew install exited with {}", status.code().unwrap_or(-1)))
+        Err(format!("install exited with {}", status.code().unwrap_or(-1)))
     }
+}
+
+fn program_display(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn do_brew(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
+    stream_cmd(app, id, &find_program("brew"), &["install", formula], "Install Homebrew from https://brew.sh")
+}
+
+fn do_gem(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
+    stream_cmd(app, id, &find_program("gem"), &["install", formula], "Needs Ruby/RubyGems (e.g. brew install ruby)")
+}
+
+fn do_pip(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
+    stream_cmd(app, id, &find_program("pipx"), &["install", formula], "Needs pipx (brew install pipx)")
 }
 
 /// method: "fetch" | "brew"; formula used only for brew.
@@ -201,6 +228,8 @@ pub fn install(app: AppHandle, id: String, method: String, formula: String) {
                 None => Err("No prebuilt download for this platform. Use Homebrew instead.".into()),
             },
             "brew" => do_brew(&app, &id, &formula),
+            "gem" => do_gem(&app, &id, &formula),
+            "pip" => do_pip(&app, &id, &formula),
             _ => Err("Unknown install method".into()),
         };
         match result {
