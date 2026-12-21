@@ -90,7 +90,7 @@ In **Settings** (and on each toolkit's "not detected" panel) every tool has an
   nothing touches your system dirs.
 - Most other tools install via a one-click package-manager command: `brew`
   for nmap, nikto, sqlmap, john, hashcat, tshark, masscan, subfinder, httpx,
-  sslscan, gobuster; `gem` for wpscan; `pipx` for wafw00f. They aren't bundled
+  sslscan, gobuster; `gem` for wpscan; `pipx` for wafw00f (pipx is auto-installed via brew if missing). They aren't bundled
   on purpose: some are GPL/NPSL-licensed (redistribution strings attached) and
   some (nmap raw sockets, tshark packet capture) need OS-level privileges that
   bundling can't grant anyway.

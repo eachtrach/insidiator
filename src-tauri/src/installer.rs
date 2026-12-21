@@ -216,7 +216,16 @@ fn do_gem(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
 }
 
 fn do_pip(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
-    stream_cmd(app, id, &find_program("pipx"), &["install", formula], "Needs pipx (brew install pipx)")
+    let mut pipx = find_program("pipx");
+    if !std::path::Path::new(&pipx).is_file() {
+        line(app, id, "pipx not found - installing it with Homebrew first...");
+        let brew = find_program("brew");
+        if std::path::Path::new(&brew).is_file() {
+            let _ = stream_cmd(app, id, &brew, &["install", "pipx"], "");
+            pipx = find_program("pipx");
+        }
+    }
+    stream_cmd(app, id, &pipx, &["install", formula], "Needs pipx (brew install pipx)")
 }
 
 /// method: "fetch" | "brew"; formula used only for brew.
