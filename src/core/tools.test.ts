@@ -14,7 +14,7 @@ describe("tool catalog integrity", () => {
       expect(t.presets.length, t.id).toBeGreaterThan(0);
       expect(t.params.length, t.id).toBeGreaterThan(0);
       expect(["recon", "web", "cracking", "traffic"]).toContain(t.domain);
-      expect(["fetch", "brew", "gem", "pip"]).toContain(t.install);
+      expect(["fetch", "brew", "uv"]).toContain(t.install);
     }
   });
   it("structured tools declare a parser", () => {

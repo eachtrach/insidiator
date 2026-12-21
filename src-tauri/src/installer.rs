@@ -217,24 +217,20 @@ fn do_brew(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
     stream_cmd(app, id, &find_program("brew"), &["install", formula], "Install Homebrew from https://brew.sh")
 }
 
-fn do_gem(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
-    stream_cmd(app, id, &find_program("gem"), &["install", "--user-install", formula], "Needs Ruby/RubyGems (e.g. brew install ruby)")
-}
-
-fn do_pip(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
-    let mut pipx = find_program("pipx");
-    if !std::path::Path::new(&pipx).is_file() {
-        line(app, id, "pipx not found - installing it with Homebrew first...");
-        let brew = find_program("brew");
-        if std::path::Path::new(&brew).is_file() {
-            let _ = stream_cmd(app, id, &brew, &["install", "pipx"], "");
-            pipx = find_program("pipx");
-        }
+/// Install a Python tool with uv and uv's own Python. Homebrew's Pythons rely on
+/// the system libexpat and break when macOS is older than they expect.
+fn do_uv(app: &AppHandle, id: &str, package: &str) -> Result<(), String> {
+    let mut uv = find_program("uv");
+    if !std::path::Path::new(&uv).is_file() {
+        line(app, id, "uv not found - installing it with Homebrew first...");
+        stream_cmd(app, id, &find_program("brew"), &["install", "uv"], "Install Homebrew from https://brew.sh")?;
+        uv = find_program("uv");
     }
-    stream_cmd(app, id, &pipx, &["install", formula], "Needs pipx (brew install pipx)")
+    let args = ["tool", "install", "--managed-python", "--python", "3.12", package];
+    stream_cmd(app, id, &uv, &args, "Needs uv (brew install uv)")
 }
 
-/// method: "fetch" | "brew"; formula used only for brew.
+/// method: "fetch" | "brew" | "uv"; formula is the package name.
 pub fn install(app: AppHandle, id: String, method: String, formula: String) {
     thread::spawn(move || {
         let result = match method.as_str() {
@@ -243,8 +239,7 @@ pub fn install(app: AppHandle, id: String, method: String, formula: String) {
                 None => Err("No prebuilt download for this platform. Use Homebrew instead.".into()),
             },
             "brew" => do_brew(&app, &id, &formula),
-            "gem" => do_gem(&app, &id, &formula),
-            "pip" => do_pip(&app, &id, &formula),
+            "uv" => do_uv(&app, &id, &formula),
             _ => Err("Unknown install method".into()),
         };
         match result {

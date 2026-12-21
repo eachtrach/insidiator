@@ -27,15 +27,35 @@ pub fn binary_for(id: &str) -> Option<&'static str> {
     })
 }
 
+/// PATH, then the Homebrew dirs (an app opened from Finder has a minimal PATH).
 fn which(bin: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    for dir in std::env::split_paths(&path) {
-        let candidate = dir.join(bin);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .chain(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from))
+        .map(|dir| dir.join(bin))
+        .find(|p| p.is_file())
+}
+
+/// Python's httpx library ships an unrelated command that is also called
+/// `httpx`. Homebrew's formula is the ProjectDiscovery scanner, so only accept
+/// the copy in that formula's own folder.
+fn brew_formula_bin(prefixes: &[&str], formula: &str, bin: &str) -> Option<PathBuf> {
+    prefixes
+        .iter()
+        .map(|p| PathBuf::from(p).join("opt").join(formula).join("bin").join(bin))
+        .find(|p| p.is_file())
+}
+
+/// Find the binary to use for a tool. Detection and the scan runner both go
+/// through here, so what Settings shows is what actually runs.
+pub fn locate(app: &AppHandle, bin: &str) -> Option<PathBuf> {
+    if let Some(p) = managed(app, bin) {
+        return Some(p);
     }
-    None
+    if bin == "httpx" {
+        return brew_formula_bin(&["/opt/homebrew", "/usr/local"], "httpx", bin);
+    }
+    which(bin).or_else(|| user_bin(bin))
 }
 
 fn strip_ansi(s: &str) -> String {
@@ -70,9 +90,9 @@ fn managed(app: &AppHandle, bin: &str) -> Option<PathBuf> {
     if p.is_file() { Some(p) } else { None }
 }
 
-/// User-level install locations not always on PATH: pipx -> ~/.local/bin,
+/// User-level install locations not always on PATH: uv -> ~/.local/bin,
 /// gem --user-install -> ~/.gem/ruby/<version>/bin.
-pub fn user_bin(name: &str) -> Option<PathBuf> {
+fn user_bin(name: &str) -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     let direct = home.join(".local/bin").join(name);
     if direct.is_file() {
@@ -93,9 +113,7 @@ pub fn detect(app: &AppHandle, ids: Vec<String>) -> Vec<ToolStatus> {
     ids.into_iter()
         .map(|id| match binary_for(&id) {
             Some(bin) => {
-                // Prefer an app-managed copy, then fall back to PATH.
-                let found = managed(app, bin).or_else(|| which(bin)).or_else(|| user_bin(bin));
-                match found {
+                match locate(app, bin) {
                     Some(p) => ToolStatus {
                         version: version_at(&p),
                         path: Some(p.to_string_lossy().to_string()),
@@ -108,4 +126,25 @@ pub fn detect(app: &AppHandle, ids: Vec<String>) -> Vec<ToolStatus> {
             None => ToolStatus { id, installed: false, version: None, path: None },
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn httpx_is_only_taken_from_the_brew_formula() {
+        let root = std::env::temp_dir().join(format!("insidiator-httpx-{}", std::process::id()));
+        let prefix = root.to_string_lossy().to_string();
+        // A same-named command in <prefix>/bin (e.g. Python's) is not enough.
+        std::fs::create_dir_all(root.join("bin")).unwrap();
+        std::fs::write(root.join("bin/httpx"), "").unwrap();
+        assert_eq!(brew_formula_bin(&[&prefix], "httpx", "httpx"), None);
+
+        let real = root.join("opt/httpx/bin");
+        std::fs::create_dir_all(&real).unwrap();
+        std::fs::write(real.join("httpx"), "").unwrap();
+        assert_eq!(brew_formula_bin(&[&prefix], "httpx", "httpx"), Some(real.join("httpx")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }

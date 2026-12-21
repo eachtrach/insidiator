@@ -1,6 +1,6 @@
-//! Backend copy of the scope allowlist. This is the authoritative gate:
-//! start_scan refuses to spawn anything whose target is not matched here,
-//! regardless of what the UI believes.
+//! Backend copy of the scope allowlist: start_scan refuses to spawn anything
+//! whose target is not matched here. Mirrors src/core/scope.ts; both are tested
+//! against src/core/scope-cases.json so they can't drift apart.
 
 fn ip_to_int(ip: &str) -> Option<u32> {
     let parts: Vec<&str> = ip.split('.').collect();
@@ -9,31 +9,51 @@ fn ip_to_int(ip: &str) -> Option<u32> {
     }
     let mut n: u32 = 0;
     for p in parts {
-        let v: u32 = p.parse().ok()?;
-        if v > 255 {
+        // Digits only, no leading zeros: some tools read "010" as octal 8.
+        let digits = !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+        if !digits || (p.len() > 1 && p.starts_with('0')) {
             return None;
         }
-        n = (n << 8) | v;
+        let v: u8 = p.parse().ok()?;
+        n = (n << 8) | u32::from(v);
     }
     Some(n)
 }
 
-fn match_cidr(ip: &str, cidr: &str) -> bool {
-    let mut it = cidr.splitn(2, '/');
-    let net = it.next().unwrap_or("");
-    let bits: u32 = match it.next().and_then(|b| b.parse().ok()) {
-        Some(b) if b <= 32 => b,
-        _ => return false,
+struct Cidr {
+    net: u32,
+    bits: u32,
+}
+
+/// Parse "a.b.c.d" (as /32) or "a.b.c.d/n".
+fn parse_cidr(s: &str) -> Option<Cidr> {
+    let (ip, bits) = match s.split_once('/') {
+        Some((ip, b)) => {
+            if b.is_empty() || b.len() > 2 || !b.bytes().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            (ip, b.parse().ok()?)
+        }
+        None => (s, 32),
     };
-    let (ip_n, net_n) = match (ip_to_int(ip), ip_to_int(net)) {
-        (Some(a), Some(b)) => (a, b),
-        _ => return false,
-    };
-    if bits == 0 {
-        return true;
+    if bits > 32 {
+        return None;
     }
-    let mask: u32 = 0xffff_ffffu32 << (32 - bits);
-    (ip_n & mask) == (net_n & mask)
+    Some(Cidr { net: ip_to_int(ip)?, bits })
+}
+
+impl Cidr {
+    /// True only when every address in `inner` is also in `self`.
+    fn contains(&self, inner: &Cidr) -> bool {
+        if self.bits > inner.bits {
+            return false;
+        }
+        if self.bits == 0 {
+            return true;
+        }
+        let mask = u32::MAX << (32 - self.bits);
+        (self.net & mask) == (inner.net & mask)
+    }
 }
 
 fn match_host(host: &str, pattern: &str) -> bool {
@@ -45,38 +65,63 @@ fn match_host(host: &str, pattern: &str) -> bool {
     h == p
 }
 
+/// Split off a leading "scheme://", if there is one.
+fn strip_scheme(t: &str) -> (&str, bool) {
+    if let Some((scheme, rest)) = t.split_once("://") {
+        let mut c = scheme.chars();
+        let ok = c.next().is_some_and(|f| f.is_ascii_alphabetic())
+            && c.all(|x| x.is_ascii_alphanumeric() || "+.-".contains(x));
+        if ok {
+            return (rest, true);
+        }
+    }
+    (t, false)
+}
+
 pub fn normalize_target(raw: &str) -> String {
-    let mut t = raw.trim().to_string();
-    if let Some(idx) = t.find("://") {
-        t = t[idx + 3..].to_string();
+    let (rest, _) = strip_scheme(raw.trim());
+    // The host ends at the first / ? or #. Cut there BEFORE looking for '@', or
+    // "http://evil.com?@good.com" would be checked as good.com.
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = authority.rsplit('@').next().unwrap_or("");
+    if host.contains(']') {
+        return host.to_string();
     }
-    t = t.split('/').next().unwrap_or("").to_string();
-    if let Some(at) = t.rfind('@') {
-        t = t[at + 1..].to_string();
+    host.split(':').next().unwrap_or("").to_string()
+}
+
+/// Reject shapes a tool could read differently than this check does.
+fn well_formed(raw: &str) -> bool {
+    if raw.starts_with('-') || raw.contains(|c: char| c.is_whitespace() || c == '\\') {
+        return false;
     }
-    if !t.contains(']') {
-        t = t.split(':').next().unwrap_or("").to_string();
+    let (rest, had_scheme) = strip_scheme(raw);
+    if !had_scheme {
+        if let Some((_, suffix)) = rest.split_once('/') {
+            // A trailing /number is a CIDR suffix, and nmap accepts one on a
+            // hostname too, so only a valid IP range may carry it.
+            if !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()) {
+                return parse_cidr(rest).is_some();
+            }
+        }
     }
-    t
+    let host = normalize_target(raw);
+    let numeric = host.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    !host.is_empty() && (!numeric || ip_to_int(&host).is_some())
 }
 
 pub fn in_scope(raw_target: &str, scope: &[String]) -> bool {
-    let target = normalize_target(raw_target);
-    if target.is_empty() || scope.is_empty() {
+    let raw = raw_target.trim();
+    if !well_formed(raw) {
         return false;
     }
-    let is_ip = ip_to_int(&target).is_some();
-    for entry in scope {
-        let v = entry.trim();
-        if v.contains('/') {
-            if is_ip && match_cidr(&target, v) {
-                return true;
-            }
-        } else if match_host(&target, v) || v == target {
-            return true;
-        }
-    }
-    false
+    let host = normalize_target(raw);
+    // A range must fit entirely inside a scope entry, not just start in one.
+    let range = parse_cidr(raw).or_else(|| parse_cidr(&host));
+    scope.iter().map(|e| e.trim()).any(|v| match &range {
+        Some(r) => parse_cidr(v).is_some_and(|entry| entry.contains(r)),
+        None => !v.contains('/') && match_host(&host, v),
+    })
 }
 
 #[cfg(test)]
@@ -121,5 +166,27 @@ mod tests2 {
     #[test]
     fn strips_userinfo() {
         assert_eq!(normalize_target("ftp://u:p@host.example.com/x"), "host.example.com");
+    }
+}
+
+#[cfg(test)]
+mod shared_cases {
+    use super::*;
+
+    #[derive(serde::Deserialize)]
+    struct Case {
+        target: String,
+        scope: Vec<String>,
+        allowed: bool,
+    }
+
+    /// The same cases run against the UI check in scope-cases.test.ts.
+    #[test]
+    fn match_the_ui_check() {
+        let cases: Vec<Case> =
+            serde_json::from_str(include_str!("../../src/core/scope-cases.json")).unwrap();
+        for c in cases {
+            assert_eq!(in_scope(&c.target, &c.scope), c.allowed, "{} in {:?}", c.target, c.scope);
+        }
     }
 }

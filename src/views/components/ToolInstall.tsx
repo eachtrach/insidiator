@@ -7,8 +7,7 @@ export function ToolInstall({ tool, compact }: { tool: ToolDef; compact?: boolea
   const { installing, log, note, run, available } = useInstaller(tool);
   const label =
     tool.install === "fetch" ? "Install"
-    : tool.install === "gem" ? "Install with gem"
-    : tool.install === "pip" ? "Install with pipx"
+    : tool.install === "uv" ? "Install with uv"
     : "Install with Homebrew";
   const sub =
     tool.install === "fetch" ? "Downloads the verified official binary into the app. No terminal needed."

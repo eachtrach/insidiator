@@ -10,7 +10,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 #[derive(Clone, Default)]
 pub struct Registry {
@@ -24,22 +24,8 @@ fn emit_line(app: &AppHandle, run_id: &str, line: String, stream: &str) {
     );
 }
 
-/// Prefer an app-managed binary (installed via the fetch path) over PATH.
-fn resolve_binary(app: &AppHandle, bare: &str) -> String {
-    if let Ok(dir) = app.path().app_data_dir() {
-        let p = dir.join("bin").join(bare);
-        if p.is_file() {
-            return p.to_string_lossy().to_string();
-        }
-    }
-    if let Some(p) = crate::tools::user_bin(bare) {
-        return p.to_string_lossy().to_string();
-    }
-    bare.to_string()
-}
-
 pub fn start(app: AppHandle, reg: Registry, req: StartScanReq) -> Result<(), String> {
-    // Authoritative scope gate: a target outside authorized scope never runs.
+    // Scope gate: a target outside authorized scope never runs.
     if !req.target.trim().is_empty() && !scope::in_scope(&req.target, &req.scope) {
         return Err(format!(
             "Blocked: \"{}\" is not in authorized scope.",
@@ -68,7 +54,8 @@ pub fn start(app: AppHandle, reg: Registry, req: StartScanReq) -> Result<(), Str
         _ => None,
     };
 
-    let bin = resolve_binary(&app, &req.binary);
+    let bin = crate::tools::locate(&app, &req.binary)
+        .ok_or_else(|| format!("{} is not installed. Install it from Settings.", req.binary))?;
     let mut child = Command::new(&bin)
         .args(&argv)
         .stdout(Stdio::piped())

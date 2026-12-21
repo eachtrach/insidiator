@@ -25,8 +25,16 @@ Built with Tauri 2 (Rust) + React 19 + TypeScript.
 
 The authorized-scope allowlist is the core control, and it is enforced **twice**:
 in the UI (`src/core/scope.ts`) and again in the Rust backend
-(`src-tauri/src/scope.rs`) before a process is ever spawned. A target that is not
-in scope cannot be scanned, even if the UI is bypassed. Playbooks and map-pivot
+(`src-tauri/src/scope.rs`) before a process is ever spawned. An IP range must fit
+entirely inside a scope entry, and URLs are checked by their real host. Both
+checks run against the same test cases (`src/core/scope-cases.json`).
+
+**Limits:** the check covers the target field. Extra flags (Expert mode) are
+passed to nmap as typed and are not checked, and the backend trusts the scope
+list the UI sends it. Treat the gate as protection against mistakes, not as a
+sandbox.
+
+Playbooks and map-pivot
 scans go through the same gate for every derived target.
 
 ## Toolkits
@@ -90,11 +98,11 @@ In **Settings** (and on each toolkit's "not detected" panel) every tool has an
   nothing touches your system dirs.
 - Most other tools install via a one-click package-manager command: `brew`
   for nmap, nikto, sqlmap, john, hashcat, tshark, masscan, subfinder, httpx,
-  sslscan, gobuster; `gem --user-install` for wpscan; `pipx` for wafw00f (pipx is auto-installed via
-  brew if missing). The app also detects tools installed in user dirs
-  (`~/.local/bin`, `~/.gem/ruby/*/bin`). Note wpscan (Ruby) and wafw00f (Python)
-  depend on a healthy, writable toolchain; if the one-click fails, the streamed
-  output names the fix. They aren't bundled
+  sslscan, gobuster, and wpscan (from the WPScan team's own tap); `uv` for
+  wafw00f, with uv's own Python so a broken Homebrew Python can't affect it (uv
+  is installed via brew if missing). Tools in `~/.local/bin` are detected too.
+  httpx is only accepted from its Homebrew formula, because Python's httpx
+  library installs an unrelated command with the same name. They aren't bundled
   on purpose: some are GPL/NPSL-licensed (redistribution strings attached) and
   some (nmap raw sockets, tshark packet capture) need OS-level privileges that
   bundling can't grant anyway.
@@ -137,7 +145,7 @@ Builds are unsigned. First launch: right-click the app → Open, or
 ## Tests
 
 ```sh
-npm test                # vitest: 92 tests (logic + components) across 19 files
+npm test                # vitest: 122 tests (logic + components) across 20 files
 npm run test:coverage   # same, with a V8 coverage report
 npm run lint            # tsc --noEmit (type-check)
 

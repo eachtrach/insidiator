@@ -3,9 +3,8 @@ import type { ScopeEntry } from "./types";
 /**
  * Scope matching for the authorized-targets allowlist.
  * This is the UI-side check. The SAME logic is enforced in Rust
- * (src-tauri/src/scope.rs) before any process is spawned, so a scan
- * can never fire at a target the operator has not authorized, even if
- * the UI is bypassed.
+ * (src-tauri/src/scope.rs) before any process is spawned. Both sides are
+ * tested against scope-cases.json so they can't drift apart.
  */
 
 function ipToInt(ip: string): number | null {
@@ -13,22 +12,30 @@ function ipToInt(ip: string): number | null {
   if (parts.length !== 4) return null;
   let n = 0;
   for (const p of parts) {
-    const v = Number(p);
-    if (!Number.isInteger(v) || v < 0 || v > 255) return null;
-    n = (n << 8) | v;
+    // Digits only, no leading zeros: some tools read "010" as octal 8.
+    if (!/^(0|[1-9]\d{0,2})$/.test(p) || Number(p) > 255) return null;
+    n = (n << 8) | Number(p);
   }
   return n >>> 0;
 }
 
-function matchCidr(ip: string, cidr: string): boolean {
-  const [net, bitsStr] = cidr.split("/");
-  const bits = Number(bitsStr);
-  const ipN = ipToInt(ip);
-  const netN = ipToInt(net);
-  if (ipN === null || netN === null || !Number.isInteger(bits) || bits < 0 || bits > 32) return false;
-  if (bits === 0) return true;
-  const mask = (0xffffffff << (32 - bits)) >>> 0;
-  return (ipN & mask) === (netN & mask);
+interface Cidr { net: number; bits: number; }
+
+/** Parse "a.b.c.d" (as /32) or "a.b.c.d/n". */
+function parseCidr(s: string): Cidr | null {
+  const m = s.match(/^([^/]+)(?:\/(\d{1,2}))?$/);
+  if (!m) return null;
+  const net = ipToInt(m[1]);
+  const bits = m[2] === undefined ? 32 : Number(m[2]);
+  return net === null || bits > 32 ? null : { net, bits };
+}
+
+/** True only when every address in `inner` is also in `outer`. */
+function cidrContains(outer: Cidr, inner: Cidr): boolean {
+  if (outer.bits > inner.bits) return false;
+  if (outer.bits === 0) return true;
+  const mask = (0xffffffff << (32 - outer.bits)) >>> 0;
+  return ((outer.net & mask) >>> 0) === ((inner.net & mask) >>> 0);
 }
 
 function matchHostPattern(host: string, pattern: string): boolean {
@@ -41,12 +48,14 @@ function matchHostPattern(host: string, pattern: string): boolean {
   return h === p;
 }
 
+const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+
 /** Strip a scan target down to the host/ip we check against scope. */
 export function normalizeTarget(raw: string): string {
-  let t = raw.trim();
-  t = t.replace(/^[a-z]+:\/\//i, "");  // scheme
-  t = t.split("/")[0];                  // path
-  t = t.split("@").pop() || t;          // userinfo
+  // The host ends at the first / ? or #. Cut there BEFORE looking for "@", or
+  // "http://evil.com?@good.com" would be checked as good.com.
+  let t = raw.trim().replace(SCHEME, "").split(/[/?#]/)[0];
+  t = t.slice(t.lastIndexOf("@") + 1);
   // strip :port but keep IPv6 brackets intact
   if (!t.includes("]")) t = t.split(":")[0];
   return t;
@@ -63,16 +72,23 @@ export function checkScope(rawTarget: string, scope: ScopeEntry[]): ScopeResult 
   if (!target) return { allowed: false, reason: "No target provided." };
   if (scope.length === 0)
     return { allowed: false, reason: "Scope is empty. Add an authorized target first." };
+  const invalid = validateTarget(rawTarget);
+  if (invalid) return { allowed: false, reason: invalid };
 
-  const isIp = ipToInt(target) !== null;
+  // A range must fit entirely inside a scope entry, not just start in one.
+  const range = parseCidr(rawTarget.trim()) ?? parseCidr(target);
   for (const e of scope) {
     const v = e.value.trim();
-    if (v.includes("/") && isIp && matchCidr(target, v)) return { allowed: true, matched: e, reason: `In range ${v}` };
-    if (!v.includes("/") && matchHostPattern(target, v)) return { allowed: true, matched: e, reason: `Matches ${v}` };
-    // allow a hostname entry typed as plain value to match the same literal ip string
-    if (!v.includes("/") && v === target) return { allowed: true, matched: e, reason: `Matches ${v}` };
+    if (range) {
+      const entry = parseCidr(v);
+      if (entry && cidrContains(entry, range))
+        return { allowed: true, matched: e, reason: v.includes("/") ? `In range ${v}` : `Matches ${v}` };
+    } else if (!v.includes("/") && matchHostPattern(target, v)) {
+      return { allowed: true, matched: e, reason: `Matches ${v}` };
+    }
   }
-  return { allowed: false, reason: `"${target}" is not in authorized scope.` };
+  const shown = range && range.bits < 32 ? rawTarget.trim() : target;
+  return { allowed: false, reason: `"${shown}" is not in authorized scope.` };
 }
 
 export function validateScopeValue(v: string): string | null {
@@ -94,19 +110,22 @@ export function validateScopeValue(v: string): string | null {
 export function validateTarget(raw: string): string | null {
   const t = raw.trim();
   if (!t) return null;
-  const noScheme = t.replace(/^[a-z]+:\/\//i, "");
-  // CIDR
-  if (noScheme.includes("/")) {
-    const [net, bits] = noScheme.split("/");
-    const b = Number(bits);
-    if (ipToInt(net) === null || !Number.isInteger(b) || b < 0 || b > 32)
-      return `"${noScheme}" is not a valid CIDR range (try 192.168.86.0/24).`;
-    return null;
+  if (/[\s\\]/.test(t)) return "A target can't contain spaces or backslashes.";
+  if (t.startsWith("-")) return "A target can't start with a dash.";
+
+  const host = normalizeTarget(t);
+  // Without a scheme, a trailing /number is a CIDR suffix.
+  const suffix = SCHEME.test(t) ? null : t.match(/^([^/]+)\/(\d+)$/);
+  if (suffix) {
+    if (/^[\d.]+$/.test(suffix[1])) {
+      if (!parseCidr(t)) return `"${t}" is not a valid CIDR range (try 192.168.86.0/24).`;
+    } else {
+      // nmap would expand host/8 to the whole network around that host.
+      return `"${t}" is a hostname with a range suffix. Use an IP range, or add http:// if this is a URL.`;
+    }
   }
-  const hostOnly = (noScheme.split("@").pop() || noScheme).replace(/\].*$/, "]");
-  const host = hostOnly.includes("]") ? hostOnly : hostOnly.split(":")[0].split("/")[0];
   // dotted-decimal that isn't a valid IPv4 (e.g. 192.168.86.0.0)
-  if (/^[0-9.]+$/.test(host) && ipToInt(host) === null)
+  if (/^[\d.]+$/.test(host) && ipToInt(host) === null)
     return `"${host}" is not a valid IPv4 address (did you mean 192.168.86.0/24 or a single host?).`;
   return null;
 }
@@ -114,12 +133,6 @@ export function validateTarget(raw: string): string | null {
 /** The value to add to the allowlist for a given target: keeps a CIDR intact,
  *  otherwise reduces to the bare host. */
 export function scopeValueForTarget(raw: string): string {
-  const noScheme = raw.trim().replace(/^[a-z]+:\/\//i, "");
-  const slash = noScheme.indexOf("/");
-  if (slash > -1) {
-    const net = noScheme.slice(0, slash);
-    const bits = noScheme.slice(slash + 1);
-    if (ipToInt(net) !== null && /^\d{1,2}$/.test(bits)) return `${net}/${bits}`;
-  }
-  return normalizeTarget(raw);
+  const t = raw.trim();
+  return t.includes("/") && parseCidr(t) ? t : normalizeTarget(t);
 }
