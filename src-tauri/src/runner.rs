@@ -32,6 +32,9 @@ fn resolve_binary(app: &AppHandle, bare: &str) -> String {
             return p.to_string_lossy().to_string();
         }
     }
+    if let Some(p) = crate::tools::user_bin(bare) {
+        return p.to_string_lossy().to_string();
+    }
     bare.to_string()
 }
 

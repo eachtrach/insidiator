@@ -166,7 +166,7 @@ export const TOOLS: ToolDef[] = [
   {
     id: "wpscan", name: "WPScan", domain: "web", binary: "wpscan",
     blurb: "WordPress security scanner.",
-    brew: "gem install wpscan", url: "https://wpscan.com",
+    brew: "gem install --user-install wpscan", url: "https://wpscan.com",
     structured: false, needsScope: true, install: "gem", formula: "wpscan",
     presets: [{ id: "std", label: "Enumerate", desc: "Scan a WordPress site.", flags: [] }],
     params: [{ key: "target", label: "Site URL", kind: "text", placeholder: "https://blog.example.com", isTarget: true }],

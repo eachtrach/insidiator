@@ -70,12 +70,31 @@ fn managed(app: &AppHandle, bin: &str) -> Option<PathBuf> {
     if p.is_file() { Some(p) } else { None }
 }
 
+/// User-level install locations not always on PATH: pipx -> ~/.local/bin,
+/// gem --user-install -> ~/.gem/ruby/<version>/bin.
+pub fn user_bin(name: &str) -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let direct = home.join(".local/bin").join(name);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    if let Ok(entries) = std::fs::read_dir(home.join(".gem/ruby")) {
+        for e in entries.flatten() {
+            let c = e.path().join("bin").join(name);
+            if c.is_file() {
+                return Some(c);
+            }
+        }
+    }
+    None
+}
+
 pub fn detect(app: &AppHandle, ids: Vec<String>) -> Vec<ToolStatus> {
     ids.into_iter()
         .map(|id| match binary_for(&id) {
             Some(bin) => {
                 // Prefer an app-managed copy, then fall back to PATH.
-                let found = managed(app, bin).or_else(|| which(bin));
+                let found = managed(app, bin).or_else(|| which(bin)).or_else(|| user_bin(bin));
                 match found {
                     Some(p) => ToolStatus {
                         version: version_at(&p),

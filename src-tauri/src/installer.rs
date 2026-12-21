@@ -160,10 +160,16 @@ fn find_program(name: &str) -> String {
             }
         }
     }
-    for dir in ["/opt/homebrew/bin", "/usr/local/bin", "/opt/homebrew/opt/ruby/bin", "/usr/bin"] {
-        let c = format!("{dir}/{name}");
-        if std::path::Path::new(&c).is_file() {
-            return c;
+    let mut dirs: Vec<std::path::PathBuf> =
+        ["/opt/homebrew/bin", "/usr/local/bin", "/opt/homebrew/opt/ruby/bin", "/usr/bin"]
+            .into_iter().map(std::path::PathBuf::from).collect();
+    if let Some(h) = std::env::var_os("HOME") {
+        dirs.push(std::path::PathBuf::from(h).join(".local/bin"));
+    }
+    for dir in dirs {
+        let c = dir.join(name);
+        if c.is_file() {
+            return c.to_string_lossy().to_string();
         }
     }
     name.to_string()
@@ -212,7 +218,7 @@ fn do_brew(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
 }
 
 fn do_gem(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
-    stream_cmd(app, id, &find_program("gem"), &["install", formula], "Needs Ruby/RubyGems (e.g. brew install ruby)")
+    stream_cmd(app, id, &find_program("gem"), &["install", "--user-install", formula], "Needs Ruby/RubyGems (e.g. brew install ruby)")
 }
 
 fn do_pip(app: &AppHandle, id: &str, formula: &str) -> Result<(), String> {
