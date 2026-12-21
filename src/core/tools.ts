@@ -27,7 +27,7 @@ export const TOOLS: ToolDef[] = [
     params: [
       { key: "target", label: "Target", kind: "text", placeholder: "10.0.0.0/24 or host.example.com", isTarget: true, help: "Must be in authorized scope." },
       { key: "pn", label: "Skip host discovery (-Pn)", kind: "bool", default: true, help: "Treat hosts as online and scan anyway. Useful when hosts block ping. Ignored for Host discovery." },
-      { key: "extra",  label: "Extra flags", kind: "text", placeholder: "e.g. --top-ports 200", help: "Optional, appended as-is." },
+      { key: "extra",  label: "Extra flags", kind: "text", placeholder: "e.g. --top-ports 200", help: "Optional, appended as-is.", advanced: true },
     ],
   },
   {
@@ -101,12 +101,15 @@ export const TOOLS: ToolDef[] = [
     brew: "brew install wireshark", url: "https://www.wireshark.org",
     structured: false, needsScope: false, install: "brew", formula: "wireshark",
     presets: [
-      { id: "live", label: "Live capture (100)", desc: "First 100 packets on an interface.", flags: ["-c", "100"] },
+      { id: "live", label: "Live capture", desc: "Capture packets on an interface.", flags: [] },
       { id: "read", label: "Read pcap", desc: "Summarize an existing capture.", flags: [] },
     ],
     params: [
-      { key: "iface", label: "Interface", kind: "text", placeholder: "en0" },
-      { key: "filter", label: "Capture filter", kind: "text", placeholder: "tcp port 443" },
+      { key: "iface", label: "Interface", kind: "text", placeholder: "en0", help: "Network interface to capture on, e.g. en0 for Wi-Fi." },
+      { key: "count", label: "Packet count", kind: "number", default: 100,
+        help: "How many packets to capture before stopping. 0 = keep going until you press Stop.",
+        quick: [{ label: "50", value: "50" }, { label: "100", value: "100" }, { label: "500", value: "500" }, { label: "1000", value: "1000" }, { label: "Until stopped", value: "0" }] },
+      { key: "filter", label: "Capture filter", kind: "text", placeholder: "tcp port 443", advanced: true, help: "Optional BPF filter." },
     ],
   },
 ];

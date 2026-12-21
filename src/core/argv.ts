@@ -72,7 +72,9 @@ export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, s
       } else {
         const iface = need("iface", "Interface");
         const filter = (v.filter ?? "").trim();
-        argv = ["-i", iface, ...preset.flags, ...(filter ? ["-f", filter] : [])].filter(Boolean);
+        const c = Number(v.count ?? "100");
+        const countArgs = Number.isFinite(c) && c > 0 ? ["-c", String(Math.floor(c))] : [];
+        argv = ["-i", iface, ...preset.flags, ...countArgs, ...(filter ? ["-f", filter] : [])].filter(Boolean);
       }
       break;
     }

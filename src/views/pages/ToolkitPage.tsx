@@ -13,6 +13,7 @@ import { ToolInstall } from "../components/ToolInstall";
 import { stripAnsi } from "../../core/text";
 import { StackedSeverity, HostPortMap, severityCounts } from "../components/charts";
 import { NetworkMap } from "../components/NetworkMap";
+import { demoFor } from "../../core/demo";
 
 export function ToolkitPage({ domain }: { domain: Domain }) {
   const meta = DOMAINS.find((d) => d.id === domain)!;
@@ -48,11 +49,12 @@ function ToolRow({ tool, active, onClick }: { tool: ToolDef; active: boolean; on
 }
 
 function RunPanel({ tool }: { tool: ToolDef }) {
-  const { scope, toolStatus, runs, upsertRun, patchRun, appendOutput, addScope } = useStore();
+  const { scope, toolStatus, runs, upsertRun, patchRun, appendOutput, addScope, demoMode, expertMode } = useStore();
   const [presetId, setPresetId] = useState(tool.presets[0]?.id ?? "");
   const [vals, setVals] = useState<Record<string, string>>({});
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const consoleRef = useRef<HTMLDivElement>(null);
+  const demoRef = useRef<number | null>(null);
 
   useEffect(() => { setPresetId(tool.presets[0]?.id ?? ""); setVals({}); setActiveRunId(null); }, [tool.id]);
 
@@ -85,8 +87,32 @@ function RunPanel({ tool }: { tool: ToolDef }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => () => { if (demoRef.current) window.clearInterval(demoRef.current); }, []);
+
+  function runDemo() {
+    if (!preset) return;
+    const count = Number(vals.count ?? "100");
+    const d = demoFor(tool.id, { count: Number.isFinite(count) ? count : 100 });
+    const runId = uid();
+    const newRun: ScanRun = {
+      id: runId, toolId: tool.id, presetId: preset.id, target: d.target || built.target,
+      argv: built.argv, state: "running", startedAt: Date.now(), output: "", findings: [], demo: true,
+    };
+    upsertRun(newRun);
+    setActiveRunId(runId);
+    let i = 0;
+    if (demoRef.current) window.clearInterval(demoRef.current);
+    demoRef.current = window.setInterval(() => {
+      if (i < d.lines.length) { appendOutput(runId, d.lines[i] + "\n"); i++; return; }
+      if (demoRef.current) window.clearInterval(demoRef.current);
+      demoRef.current = null;
+      patchRun(runId, { state: "done", exitCode: 0, findings: d.findings, endedAt: Date.now() });
+    }, 85);
+  }
+
   async function run() {
     if (!preset) return;
+    if (demoMode) { runDemo(); return; }
     if (tool.needsScope && !scopeRes.allowed) return;
     const runId = uid();
     const newRun: ScanRun = {
@@ -100,12 +126,20 @@ function RunPanel({ tool }: { tool: ToolDef }) {
     } catch (e) {
       const msg = String(e);
       patchRun(runId, { state: msg.includes("backend-unavailable") ? "blocked" : "error",
-        note: msg.includes("backend-unavailable") ? "Backend unavailable (preview mode). Launch with npm run tauri dev." : msg,
+        note: msg.includes("backend-unavailable") ? "Backend unavailable (preview mode). Launch with npm run tauri dev. Tip: turn on Demo mode to try it with no backend." : msg,
         endedAt: Date.now() });
     }
   }
 
-  const canRun = inTauri && st?.installed && built.missing.length === 0 && !targetErr && (!tool.needsScope || scopeRes.allowed) && !running;
+  function stop() {
+    if (demoRef.current) {
+      window.clearInterval(demoRef.current); demoRef.current = null;
+      if (activeRunId) patchRun(activeRunId, { state: "cancelled", endedAt: Date.now() });
+    } else if (activeRunId) { cancelScan(activeRunId); }
+  }
+
+  const liveReady = inTauri && !!st?.installed && built.missing.length === 0 && !targetErr && (!tool.needsScope || scopeRes.allowed);
+  const canRun = !running && !!preset && (demoMode || liveReady);
 
   return (
     <div className="grid" style={{ gap: 16 }}>
@@ -116,7 +150,7 @@ function RunPanel({ tool }: { tool: ToolDef }) {
         </div>
         <p className="dim" style={{ marginTop: 0 }}>{tool.blurb}</p>
 
-        {!st?.installed && <ToolInstall tool={tool} />}
+        {!demoMode && !st?.installed && <ToolInstall tool={tool} />}
 
         <div className="field mt-3">
           <label>Preset</label>
@@ -130,8 +164,9 @@ function RunPanel({ tool }: { tool: ToolDef }) {
           {preset && <div className="help mt-2">{preset.desc}</div>}
         </div>
 
-        {tool.params.map((p) => (
-          p.kind === "bool" ? (
+        {tool.params.map((p) => {
+          if (p.advanced && !expertMode) return null;
+          if (p.kind === "bool") return (
             <div className="field" key={p.key}>
               <label className="row" style={{ gap: 8, cursor: "pointer" }}>
                 <input type="checkbox" style={{ accentColor: "var(--accent)", width: 16, height: 16 }}
@@ -141,17 +176,38 @@ function RunPanel({ tool }: { tool: ToolDef }) {
               </label>
               {p.help && <div className="help">{p.help}</div>}
             </div>
-          ) : (
+          );
+          if (p.kind === "number") return (
+            <div className="field" key={p.key}>
+              <label>{p.label}</label>
+              <div className="row wrap" style={{ gap: 8 }}>
+                <input className="input" type="number" min={0} style={{ maxWidth: 150 }}
+                  placeholder={String(p.default ?? "")}
+                  value={vals[p.key] ?? String(p.default ?? "")}
+                  onChange={(e) => setVals((s) => ({ ...s, [p.key]: e.target.value }))} />
+                {p.quick && (
+                  <div className="pill-row">
+                    {p.quick.map((q) => (
+                      <button key={q.value} className={"btn sm" + ((vals[p.key] ?? String(p.default ?? "")) === q.value ? " primary" : "")}
+                        onClick={() => setVals((s) => ({ ...s, [p.key]: q.value }))}>{q.label}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {p.help && <div className="help">{p.help}</div>}
+            </div>
+          );
+          return (
             <div className="field" key={p.key}>
               <label>{p.label}{p.isTarget ? " · scope-checked" : ""}</label>
               <input className="input" placeholder={p.placeholder}
                 value={vals[p.key] ?? ""} onChange={(e) => setVals((s) => ({ ...s, [p.key]: e.target.value }))} />
               {p.help && <div className="help">{p.help}</div>}
             </div>
-          )
-        ))}
+          );
+        })}
 
-        {tool.needsScope && built.target && (
+        {!demoMode && tool.needsScope && built.target && (
           targetErr ? (
             <div className="banner warn"><Icon name="x" /><div>{targetErr}</div></div>
           ) : (
@@ -168,15 +224,27 @@ function RunPanel({ tool }: { tool: ToolDef }) {
         )}
 
         <div className="divider" />
-        <div className="row wrap">
-          <div className="tag-mono" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {tool.binary} {built.argv.join(" ") || "…"}
+        {!expertMode && (
+          <div className="banner info" style={{ marginBottom: 12 }}>
+            <Icon name="book" />
+            <div>{demoMode
+              ? "Demo mode is on. This runs on built-in sample data — no target, install, or permissions needed."
+              : `Runs ${tool.name} with the “${preset?.label}” preset${tool.needsScope ? " against your target" : ""}. Output and any findings appear below.`}</div>
           </div>
+        )}
+        <div className="row wrap">
+          {expertMode && (
+            <div className="tag-mono" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {demoMode ? "(demo) " : ""}{tool.binary} {built.argv.join(" ") || "…"}
+            </div>
+          )}
+          <div className="spacer" />
           {running
-            ? <button className="btn danger" onClick={() => activeRunId && cancelScan(activeRunId)}><Icon name="stop" /> Stop</button>
-            : <button className="btn primary" disabled={!canRun} onClick={run}><Icon name="play" /> Run scan</button>}
+            ? <button className="btn danger" onClick={stop}><Icon name="stop" /> Stop</button>
+            : <button className="btn primary" disabled={!canRun} onClick={run}><Icon name="play" /> {demoMode ? "Run demo" : "Run scan"}</button>}
         </div>
-        {built.missing.length > 0 && <div className="help mt-2">Fill in: {built.missing.join(", ")}.</div>}
+        {!demoMode && built.missing.length > 0 && <div className="help mt-2">Fill in: {built.missing.join(", ")}.</div>}
+        {!demoMode && !inTauri && <div className="help mt-2">Live scanning needs the app backend. Turn on Demo mode to try it here.</div>}
       </div>
 
       {activeRun && <RunOutput run={activeRun} consoleRef={consoleRef} />}
@@ -250,6 +318,7 @@ function RunOutput({ run, consoleRef }: { run: ScanRun; consoleRef: React.RefObj
       <div className="card">
         <div className="card-head">
           <h2>Output</h2>
+          {run.demo && <span className="badge" style={{ color: "var(--accent)" }}>DEMO</span>}
           <span className="hint">
             {run.state === "running" ? <span className="row"><span className="spin" /> running</span>
               : run.state === "done" ? `exit ${run.exitCode}`

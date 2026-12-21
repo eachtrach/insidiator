@@ -91,3 +91,21 @@ pub fn parse(jsonl: &str, run_id: &str) -> Vec<Finding> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn parses_jsonl() {
+        let line = r#"{"template-id":"git-config","info":{"name":"Git config exposed","severity":"medium","tags":["exposure"]},"matched-at":"https://x/.git/config","type":"http"}"#;
+        let f = parse(line, "r1");
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].severity, "med");
+        assert_eq!(f[0].title, "Git config exposed");
+        assert!(f[0].tags.contains(&"nuclei".to_string()));
+    }
+    #[test]
+    fn skips_bad_lines() {
+        assert!(parse("not json\n\n", "r1").is_empty());
+    }
+}

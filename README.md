@@ -64,6 +64,34 @@ For a quick UI-only preview in a browser (no scanning, no tool detection):
 npm run dev            # http://localhost:5273
 ```
 
+## Modes
+
+Two toggles live in the top bar (and in Settings):
+
+- **Demo** — run any tool on built-in sample data, with no target, no installed
+  binary, and no permissions. nmap and nuclei produce real-looking findings that
+  populate the tables and the network map; the other tools stream representative
+  output. Use it to learn what each tool returns, or to work on the UI offline.
+- **Expert** — show the exact command line and advanced flags. With it off, the
+  interface stays focused on presets and a plain-language description of what each
+  run does. Novice-friendly by default, full control when you want it.
+
+## Tests
+
+```sh
+npm test        # vitest: scope matching, argv building, demo data, severity
+npm run lint    # tsc --noEmit (type-check)
+```
+
+Rust parser and scope tests:
+
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+CI (`.github/workflows/ci.yml`) runs the type-check, the JS tests, and the Rust
+tests on every push and pull request, so a regression is caught before it lands.
+
 ## Build a .app / .dmg
 
 ```sh

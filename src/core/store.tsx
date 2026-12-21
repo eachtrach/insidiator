@@ -16,6 +16,10 @@ interface Store {
   clearRuns: () => void;
   toolStatus: Record<string, ToolStatus>;
   setToolStatus: (s: ToolStatus[]) => void;
+  demoMode: boolean;
+  setDemoMode: (v: boolean) => void;
+  expertMode: boolean;
+  setExpertMode: (v: boolean) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -35,9 +39,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [scope, setScope] = useState<ScopeEntry[]>(() => load<ScopeEntry[]>("wh.scope", []));
   const [runs, setRuns] = useState<ScanRun[]>([]);
   const [toolStatus, setStatus] = useState<Record<string, ToolStatus>>({});
+  const [demoMode, setDemoModeS] = useState<boolean>(() => load<boolean>("wh.demo", false));
+  const [expertMode, setExpertModeS] = useState<boolean>(() => load<boolean>("wh.expert", false));
 
   useEffect(() => { document.documentElement.setAttribute("data-theme", theme); save("wh.theme", theme); }, [theme]);
   useEffect(() => { save("wh.scope", scope); }, [scope]);
+  useEffect(() => { save("wh.demo", demoMode); }, [demoMode]);
+  useEffect(() => { save("wh.expert", expertMode); }, [expertMode]);
 
   const addScope = useCallback((value: string, label?: string) => {
     setScope((s) => {
@@ -64,7 +72,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     scope, addScope, removeScope,
     runs, upsertRun, patchRun, appendOutput, clearRuns,
     toolStatus, setToolStatus,
-  }), [theme, scope, runs, toolStatus, addScope, removeScope, upsertRun, patchRun, appendOutput, clearRuns, setToolStatus]);
+    demoMode, setDemoMode: setDemoModeS, expertMode, setExpertMode: setExpertModeS,
+  }), [theme, scope, runs, toolStatus, addScope, removeScope, upsertRun, patchRun, appendOutput, clearRuns, setToolStatus, demoMode, expertMode]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

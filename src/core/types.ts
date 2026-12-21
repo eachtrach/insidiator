@@ -13,6 +13,10 @@ export interface ToolParam {
   help?: string;
   /** If true, this param's value is treated as the scan target and scope-checked. */
   isTarget?: boolean;
+  /** Hidden in novice mode (shown in expert mode). */
+  advanced?: boolean;
+  /** Quick-set chips for number fields. */
+  quick?: { label: string; value: string }[];
 }
 
 export interface ToolPreset {
@@ -77,6 +81,7 @@ export interface ScanRun {
   output: string;
   findings: Finding[];
   note?: string;
+  demo?: boolean;
 }
 
 export interface ScopeEntry {

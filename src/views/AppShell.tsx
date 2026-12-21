@@ -6,7 +6,7 @@ import { inTauri } from "../core/api";
 export function AppShell({
   title, subtitle, actions, children,
 }: { title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
-  const { theme, toggleTheme } = useStore();
+  const { theme, toggleTheme, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
   return (
     <div className="main">
       <header className="topbar">
@@ -16,6 +16,10 @@ export function AppShell({
         </div>
         <div className="topbar-right">
           {actions}
+          <button className={"btn sm" + (demoMode ? " primary" : " ghost")} onClick={() => setDemoMode(!demoMode)}
+            title="Run any tool on built-in sample data, no target or install needed">Demo</button>
+          <button className={"btn sm" + (expertMode ? " primary" : " ghost")} onClick={() => setExpertMode(!expertMode)}
+            title="Show raw commands and advanced options">Expert</button>
           <button className="btn ghost sm" onClick={toggleTheme} title="Toggle theme">
             <Icon name={theme === "dark" ? "sun" : "moon"} />
           </button>

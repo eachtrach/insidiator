@@ -78,3 +78,26 @@ pub fn in_scope(raw_target: &str, scope: &[String]) -> bool {
     }
     false
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn cidr_match() {
+        assert!(in_scope("192.168.86.42", &["192.168.86.0/24".to_string()]));
+        assert!(!in_scope("192.168.87.1", &["192.168.86.0/24".to_string()]));
+    }
+    #[test]
+    fn wildcard_and_exact() {
+        assert!(in_scope("api.example.com", &["*.example.com".to_string()]));
+        assert!(in_scope("host.example.com", &["host.example.com".to_string()]));
+    }
+    #[test]
+    fn empty_scope_blocks() {
+        assert!(!in_scope("10.0.0.1", &[]));
+    }
+    #[test]
+    fn normalize_strips_scheme_and_port() {
+        assert_eq!(normalize_target("https://app.example.com:8443/x"), "app.example.com");
+    }
+}

@@ -126,3 +126,22 @@ pub fn parse(xml: &str, run_id: &str) -> Vec<Finding> {
     }
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn parses_open_telnet() {
+        let xml = r#"<nmaprun><host><address addr="10.0.0.5" addrtype="ipv4"/><ports><port protocol="tcp" portid="23"><state state="open"/><service name="telnet" product="Linux telnetd"/></port></ports></host></nmaprun>"#;
+        let f = parse(xml, "r1");
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].severity, "high");
+        assert_eq!(f[0].remediation_key.as_deref(), Some("telnet-open"));
+        assert_eq!(f[0].target, "10.0.0.5");
+    }
+    #[test]
+    fn ignores_closed_ports() {
+        let xml = r#"<nmaprun><host><address addr="10.0.0.5" addrtype="ipv4"/><ports><port protocol="tcp" portid="80"><state state="closed"/><service name="http"/></port></ports></host></nmaprun>"#;
+        assert!(parse(xml, "r1").is_empty());
+    }
+}

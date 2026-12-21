@@ -6,7 +6,7 @@ import { TOOLS } from "../../core/tools";
 import { ToolInstall } from "../components/ToolInstall";
 
 export function SettingsPage() {
-  const { theme, toggleTheme, toolStatus, setToolStatus, scope } = useStore();
+  const { theme, toggleTheme, toolStatus, setToolStatus, scope, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
   async function recheck() {
     const s = await detectTools(TOOLS.map((t) => t.id));
     setToolStatus(s);
@@ -18,6 +18,25 @@ export function SettingsPage() {
           <div className="card-head"><h2>Appearance</h2></div>
           <div className="row"><div style={{ flex: 1 }}>Theme</div>
             <button className="btn" onClick={toggleTheme}><Icon name={theme === "dark" ? "moon" : "sun"} /> {theme === "dark" ? "Dark" : "Light"}</button>
+          </div>
+        </div>
+
+        <div className="card mt-4">
+          <div className="card-head"><h2>Modes</h2></div>
+          <div className="row" style={{ alignItems: "flex-start" }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600 }}>Demo mode</div>
+              <div className="muted" style={{ fontSize: 12 }}>Run any tool on built-in sample data. No target, no installed binary, no permissions. Great for learning what each tool returns.</div>
+            </div>
+            <button className={"btn" + (demoMode ? " primary" : "")} onClick={() => setDemoMode(!demoMode)}>{demoMode ? "On" : "Off"}</button>
+          </div>
+          <div className="divider" />
+          <div className="row" style={{ alignItems: "flex-start" }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600 }}>Expert mode</div>
+              <div className="muted" style={{ fontSize: 12 }}>Show the exact command line and advanced flags. Off keeps the interface focused on presets and plain-language explanations.</div>
+            </div>
+            <button className={"btn" + (expertMode ? " primary" : "")} onClick={() => setExpertMode(!expertMode)}>{expertMode ? "On" : "Off"}</button>
           </div>
         </div>
 
