@@ -7,6 +7,11 @@ command from presets, run it against a target that is in your authorized
 
 Built with Tauri 2 (Rust) + React 19 + TypeScript.
 
+
+<img width="1005" height="871" alt="image" src="https://github.com/user-attachments/assets/eeaf13d5-fdc0-4e66-99d4-054caecfa646" />
+
+
+
 ## What it is, and what it is not
 
 - **It is** a launcher and workflow layer. It shells out to tools *you* install
