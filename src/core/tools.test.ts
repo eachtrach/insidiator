@@ -1,0 +1,54 @@
+import { describe, it, expect } from "vitest";
+import { TOOLS, DOMAINS, getTool, toolsByDomain } from "./tools";
+import { buildArgv } from "./argv";
+
+describe("tool catalog integrity", () => {
+  it("has unique tool ids", () => {
+    const ids = TOOLS.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+  it("each tool is well-formed", () => {
+    for (const t of TOOLS) {
+      expect(t.binary, t.id).toBeTruthy();
+      expect(t.name, t.id).toBeTruthy();
+      expect(t.presets.length, t.id).toBeGreaterThan(0);
+      expect(t.params.length, t.id).toBeGreaterThan(0);
+      expect(["recon", "web", "cracking", "traffic"]).toContain(t.domain);
+      expect(["fetch", "brew"]).toContain(t.install);
+    }
+  });
+  it("structured tools declare a parser", () => {
+    for (const t of TOOLS) if (t.structured) expect(t.parser, t.id).toBeTruthy();
+  });
+  it("brew-install tools declare a formula", () => {
+    for (const t of TOOLS) if (t.install === "brew") expect(t.formula, t.id).toBeTruthy();
+  });
+  it("preset ids are unique within each tool", () => {
+    for (const t of TOOLS) {
+      const ids = t.presets.map((p) => p.id);
+      expect(new Set(ids).size, t.id).toBe(ids.length);
+    }
+  });
+  it("scope-needing tools have exactly one target param", () => {
+    for (const t of TOOLS) if (t.needsScope) {
+      expect(t.params.filter((p) => p.isTarget).length, t.id).toBe(1);
+    }
+  });
+  it("every tool builds argv for every preset without throwing", () => {
+    for (const t of TOOLS) {
+      for (const preset of t.presets) {
+        const vals: Record<string, string> = {};
+        for (const p of t.params) vals[p.key] = p.isTarget ? "10.0.0.5" : "x";
+        const { argv } = buildArgv(t, preset, vals);
+        expect(Array.isArray(argv), `${t.id}/${preset.id}`).toBe(true);
+        expect(argv.every((a) => typeof a === "string"), `${t.id}/${preset.id}`).toBe(true);
+      }
+    }
+  });
+  it("all four domains have at least one tool", () => {
+    for (const d of DOMAINS) expect(toolsByDomain(d.id).length, d.id).toBeGreaterThan(0);
+  });
+  it("getTool misses gracefully", () => {
+    expect(getTool("nonexistent")).toBeUndefined();
+  });
+});

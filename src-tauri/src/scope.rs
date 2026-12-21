@@ -101,3 +101,25 @@ mod tests {
         assert_eq!(normalize_target("https://app.example.com:8443/x"), "app.example.com");
     }
 }
+
+#[cfg(test)]
+mod tests2 {
+    use super::*;
+    #[test]
+    fn slash_zero_matches_all() {
+        assert!(in_scope("8.8.8.8", &["0.0.0.0/0".to_string()]));
+    }
+    #[test]
+    fn slash_32_is_exact() {
+        assert!(in_scope("10.0.0.5", &["10.0.0.5/32".to_string()]));
+        assert!(!in_scope("10.0.0.6", &["10.0.0.5/32".to_string()]));
+    }
+    #[test]
+    fn hostname_not_matched_by_cidr() {
+        assert!(!in_scope("example.com", &["10.0.0.0/8".to_string()]));
+    }
+    #[test]
+    fn strips_userinfo() {
+        assert_eq!(normalize_target("ftp://u:p@host.example.com/x"), "host.example.com");
+    }
+}

@@ -39,3 +39,38 @@ describe("buildArgv tshark count", () => {
     expect(missing.length).toBeGreaterThan(0);
   });
 });
+
+describe("buildArgv across every domain", () => {
+  it("nuclei uses -u <target>", () => {
+    const { argv } = buildArgv(tool("nuclei"), preset("nuclei", "safe"), { target: "https://x.example.com" });
+    expect(argv).toEqual(expect.arrayContaining(["-u", "https://x.example.com"]));
+  });
+  it("ffuf reports a missing wordlist", () => {
+    const { missing } = buildArgv(tool("ffuf"), preset("ffuf", "dir"), { target: "https://x/FUZZ" });
+    expect(missing).toContain("Wordlist");
+  });
+  it("ffuf builds -u and -w when complete", () => {
+    const { argv } = buildArgv(tool("ffuf"), preset("ffuf", "dir"), { target: "https://x/FUZZ", wordlist: "/w.txt" });
+    expect(argv).toEqual(expect.arrayContaining(["-u", "https://x/FUZZ", "-w", "/w.txt"]));
+  });
+  it("nikto uses -h", () => {
+    const { argv } = buildArgv(tool("nikto"), preset("nikto", "std"), { target: "https://x" });
+    expect(argv).toEqual(expect.arrayContaining(["-h", "https://x"]));
+  });
+  it("sqlmap uses -u and --batch", () => {
+    const { argv } = buildArgv(tool("sqlmap"), preset("sqlmap", "detect"), { target: "https://x?id=1" });
+    expect(argv).toEqual(expect.arrayContaining(["-u", "--batch"]));
+  });
+  it("john needs a hash file", () => {
+    const { missing } = buildArgv(tool("john"), preset("john", "wl"), {});
+    expect(missing).toContain("Hash file");
+  });
+  it("hashcat reports all three missing fields", () => {
+    const { missing } = buildArgv(tool("hashcat"), preset("hashcat", "wl"), {});
+    expect(missing.length).toBe(3);
+  });
+  it("tshark read preset uses -r", () => {
+    const { argv } = buildArgv(tool("tshark"), preset("tshark", "read"), { filter: "/cap.pcap" });
+    expect(argv).toEqual(expect.arrayContaining(["-r", "/cap.pcap"]));
+  });
+});

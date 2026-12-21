@@ -79,9 +79,16 @@ Two toggles live in the top bar (and in Settings):
 ## Tests
 
 ```sh
-npm test        # vitest: scope matching, argv building, demo data, severity
-npm run lint    # tsc --noEmit (type-check)
+npm test            # vitest: 68 tests
+npm run test:coverage   # same, with a V8 coverage report
+npm run lint        # tsc --noEmit (type-check)
 ```
+
+Frontend coverage spans the core logic (scope matching and CIDR edges, argv
+building for every tool, the tool-catalog integrity checks, the remediation
+knowledge base, demo data, severity) and the components and store (charts,
+network map, the scope add/remove flow, demo-mode wiring), run under jsdom with
+React Testing Library.
 
 Rust parser and scope tests:
 

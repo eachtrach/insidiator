@@ -109,3 +109,36 @@ mod tests {
         assert!(parse("not json\n\n", "r1").is_empty());
     }
 }
+
+#[cfg(test)]
+mod tests2 {
+    use super::*;
+    fn sev(level: &str) -> String {
+        let line = format!(
+            r#"{{"template-id":"t","info":{{"name":"n","severity":"{level}"}},"host":"https://h","type":"http"}}"#
+        );
+        parse(&line, "r")[0].severity.clone()
+    }
+    #[test]
+    fn maps_all_severities() {
+        assert_eq!(sev("critical"), "crit");
+        assert_eq!(sev("high"), "high");
+        assert_eq!(sev("medium"), "med");
+        assert_eq!(sev("low"), "low");
+        assert_eq!(sev("info"), "info");
+        assert_eq!(sev("weird"), "info");
+    }
+    #[test]
+    fn falls_back_to_host_and_tags_type() {
+        let line = r#"{"template-id":"t","info":{"name":"n","severity":"info"},"host":"https://h","type":"dns"}"#;
+        let f = parse(line, "r");
+        assert_eq!(f[0].target, "https://h");
+        assert!(f[0].tags.contains(&"dns".to_string()));
+    }
+    #[test]
+    fn joins_extracted_results() {
+        let line = r#"{"template-id":"t","info":{"name":"n","severity":"info"},"matched-at":"u","extracted-results":["a","b"],"type":"http"}"#;
+        let f = parse(line, "r");
+        assert!(f[0].evidence.contains("a, b"));
+    }
+}

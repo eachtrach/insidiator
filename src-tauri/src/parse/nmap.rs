@@ -145,3 +145,49 @@ mod tests {
         assert!(parse(xml, "r1").is_empty());
     }
 }
+
+#[cfg(test)]
+mod tests2 {
+    use super::*;
+    fn one(port: &str, svc: &str) -> Vec<Finding> {
+        let xml = format!(
+            r#"<nmaprun><host><address addr="10.0.0.9" addrtype="ipv4"/><ports><port protocol="tcp" portid="{port}"><state state="open"/><service name="{svc}"/></port></ports></host></nmaprun>"#
+        );
+        parse(&xml, "r")
+    }
+    #[test]
+    fn classifies_known_ports() {
+        assert_eq!(one("445", "microsoft-ds")[0].severity, "crit");
+        assert_eq!(one("445", "microsoft-ds")[0].remediation_key.as_deref(), Some("smb-v1"));
+        assert_eq!(one("3389", "ms-wbt-server")[0].severity, "high");
+        assert_eq!(one("80", "http")[0].remediation_key.as_deref(), Some("http-plain"));
+        assert_eq!(one("3306", "mysql")[0].remediation_key.as_deref(), Some("db-exposed"));
+        assert_eq!(one("21", "ftp")[0].remediation_key.as_deref(), Some("ftp-anon"));
+    }
+    #[test]
+    fn generic_port_is_info_without_key() {
+        let f = one("8080", "http-proxy");
+        assert_eq!(f[0].severity, "info");
+        assert!(f[0].remediation_key.is_none());
+    }
+    #[test]
+    fn telnet_by_service_name_on_odd_port() {
+        let f = one("2323", "telnet");
+        assert_eq!(f[0].severity, "high");
+        assert_eq!(f[0].remediation_key.as_deref(), Some("telnet-open"));
+    }
+    #[test]
+    fn multi_host_multi_port() {
+        let xml = r#"<nmaprun>
+          <host><address addr="10.0.0.1" addrtype="ipv4"/><ports>
+            <port protocol="tcp" portid="22"><state state="open"/><service name="ssh"/></port>
+            <port protocol="tcp" portid="23"><state state="open"/><service name="telnet"/></port>
+          </ports></host>
+          <host><address addr="10.0.0.2" addrtype="ipv4"/><ports>
+            <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+          </ports></host></nmaprun>"#;
+        let f = parse(xml, "r");
+        assert_eq!(f.len(), 3);
+        assert_eq!(f.iter().filter(|x| x.target == "10.0.0.1").count(), 2);
+    }
+}
