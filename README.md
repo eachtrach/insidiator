@@ -22,6 +22,8 @@ confirm the fix and watch posture drift over time.
 
 Built with Tauri 2 (Rust) + React 19 + TypeScript.
 
+![A walkthrough of the Insidiator core flow: scope, run a tool, read findings, run a playbook, export a report](docs/walkthrough.gif)
+
 
 <img width="1005" height="871" alt="image" src="https://github.com/user-attachments/assets/eeaf13d5-fdc0-4e66-99d4-054caecfa646" />
 
