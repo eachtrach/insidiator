@@ -1,10 +1,24 @@
 # Insidiator
 
-A macOS desktop front-end for authorized security testing. It gives the standard
-Linux/Unix security tools a clean, consistent UI and layers real workflows on
-top: pick a tool or a playbook, run it against a target in your authorized
-**scope**, and read streamed output, parsed findings, and visualizations in one
-place.
+Insidiator is a DevOps / security operations (DevSecOps) tool for assessing and
+hardening the environments you run. It gives the standard open-source security
+tooling (nmap, nuclei, ffuf and others) a single, consistent desktop console and
+wraps it in repeatable workflows, so an SRE, platform engineer or security
+engineer can run authorized reconnaissance and vulnerability assessment against
+their own infrastructure, triage the results, and drive remediation, without
+stitching a dozen CLIs together by hand.
+
+It is built for authorized, defensive use. Every scan is gated by an allowlist of
+in-scope targets, raw output is parsed into structured findings, and those
+findings are mapped to remediation guidance and compliance controls (NIST 800-53
+/ CIS). Treat it as an operator's console for continuous security validation of
+your own attack surface and security posture, not as an offensive toolkit: you
+point it only at assets you are authorized to test.
+
+Day to day it fits the DevSecOps loop: enumerate your external and internal
+attack surface, assess services for known-vulnerability signatures and
+misconfigurations, capture the findings with evidence, remediate, then re-scan to
+confirm the fix and watch posture drift over time.
 
 Built with Tauri 2 (Rust) + React 19 + TypeScript.
 
