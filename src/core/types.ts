@@ -42,8 +42,10 @@ export interface ToolDef {
   params: ToolParam[];
   /** Requires a target inside authorized scope before it may run. */
   needsScope: boolean;
-  /** "bundled" ships inside the app; the others are installed on request. */
-  install: "bundled" | "brew" | "uv";
+  /** How the app installs it on request when it isn't already present. */
+  install: "brew" | "uv";
+  /** True if the build ships a copy inside the app (see bundled-tools.json). */
+  bundled?: boolean;
   /** Package name for brew/uv install. */
   formula?: string;
 }

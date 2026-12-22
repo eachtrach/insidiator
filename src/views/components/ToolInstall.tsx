@@ -5,11 +5,6 @@ import type { ToolDef } from "../../core/types";
 /** Install button + streamed output. */
 export function ToolInstall({ tool, compact }: { tool: ToolDef; compact?: boolean }) {
   const { installing, log, note, run, available } = useInstaller(tool);
-
-  if (tool.install === "bundled") {
-    return <span className="muted">{tool.binary} should be included but is missing from this build. Reinstall Insidiator.</span>;
-  }
-
   const label = tool.install === "uv" ? "Install with uv" : "Install with Homebrew";
   const sub = `Runs ${tool.brew}.`;
 
@@ -19,7 +14,7 @@ export function ToolInstall({ tool, compact }: { tool: ToolDef; compact?: boolea
         <div className="row" style={{ alignItems: "flex-start" }}>
           <Icon name="x" />
           <div style={{ flex: 1 }}>
-            <b>{tool.binary} not detected.</b> <span className="muted">{sub}</span>
+            <b>{tool.binary} not detected.</b> <span className="muted">{tool.bundled ? "Normally included; this build couldn\u2019t compile it, so install a copy. " : ""}{sub}</span>
           </div>
         </div>
       )}

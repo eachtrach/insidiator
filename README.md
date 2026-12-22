@@ -110,136 +110,41 @@ Two toggles in the top bar (and in Settings):
 
 ## Included tools, and installing the rest
 
-**nuclei, subfinder, httpx, ffuf and gobuster ship inside the app**, so they work
-on any Mac with nothing else installed. The included copy is always used, even if
-another version is on the machine. nuclei still needs internet access on first
-use to download its templates.
+**Twelve of the fifteen tools ship inside the app** and work on a clean Mac with
+nothing else installed. The included copy is always preferred over anything on
+your PATH.
 
-`npm run tools` downloads them into `src-tauri/tools/` and runs automatically
-before `tauri dev` and `tauri build`. Versions and SHA-256 checksums are pinned in
-`src-tauri/bundled-tools.json`, and each tool's licence ships with it. To update a
-tool, change its version, URLs and checksums there.
+- **nuclei, subfinder, httpx, ffuf, gobuster** are prebuilt official binaries,
+  downloaded and SHA-256 verified.
+- **nikto** runs on the Perl that ships with macOS.
+- **sqlmap** and **wafw00f** run under a standalone Python that is bundled into
+  the app, so they need no system Python.
+- **masscan, sslscan, john, hashcat** are compiled from source during the build.
+  If a compile fails on your machine, that tool is simply left out and can still
+  be installed from Settings; the build does not fail.
 
-The other tools have an **Install** button in **Settings** and on each toolkit's
-"not detected" panel:
+Everything is pinned (versions, URLs, checksums) in `src-tauri/bundled-tools.json`,
+and `npm run tools` assembles `src-tauri/tools/` before every build. nuclei still
+downloads its templates from the internet on first use.
 
-- `brew` for nmap, nikto, sqlmap, john, hashcat, tshark, masscan, sslscan and
-  wpscan (from the WPScan team's own tap)
-- `uv` for wafw00f, with uv's own Python so a broken Homebrew Python can't affect
-  it (uv is installed via brew if missing)
+**nmap, tshark and wpscan are not bundled**, and have a one-click **Install**
+button in Settings instead:
 
-They aren't included yet because they have to be built for macOS, need Python,
-Perl or Ruby, or have licence terms to settle first (nmap's treats an app that
-bundles it as a derivative work).
+- **nmap**: bundling it would make Insidiator a derivative work under nmap's
+  licence, forcing the whole app off its current Apache licence. Kept as an
+  install instead. (`brew install nmap`.)
+- **tshark**: it is the full Wireshark package, and live capture needs a one-time
+  admin step for the capture driver that an app cannot do silently.
+- **wpscan**: its licence forbids shipping it inside a product. Installing it from
+  your own Homebrew is fine, so it stays an install.
+
+Because the C tools are compiled during the build, a full build needs Xcode's
+command-line compiler (`xcode-select --install`), and the finished `.dmg` is
+large (roughly 300-400 MB). Each bundled tool's upstream licence is placed in
+`src-tauri/tools/licenses/`.
 
 For live
 packet capture, tshark also needs the ChmodBPF helper; the app detects the BPF
 permission error and offers a one-click "Set up capture permissions" (it opens
 Terminal so macOS can prompt for your admin password — the app never handles it).
 
-## Prerequisites (on the Mac)
-
-- [Node.js](https://nodejs.org) 22+
-- [Rust](https://rustup.rs) (stable)
-- Xcode Command Line Tools: `xcode-select --install`
-- Optionally, the tools you want to drive (or install them from the app):
-  ```sh
-  brew install nmap nikto sqlmap john-jumbo hashcat wireshark
-  ```
-
-> This project was scaffolded in a Linux VM, so a committed `node_modules` may be
-> Linux-built. On the Mac, reinstall clean: `rm -rf node_modules && npm install`.
-
-## Run
-
-```sh
-npm install
-npm run tauri dev      # full app with the Rust backend (real scanning)
-npm run dev            # UI-only preview in a browser (no backend; use Demo mode)
-```
-
-## Build a .app / .dmg
-
-```sh
-npm run tauri build    # output in src-tauri/target/release/bundle/
-```
-
-Builds are unsigned, so see [Download](#download) for the first launch on another
-Mac. To publish a build, upload the `.dmg` to a GitHub Release. `.dmg` files are
-ignored by git, so builds don't pile up in the repo history.
-
-## Tests
-
-```sh
-npm test                # vitest: 160 tests (logic + components) across 21 files
-npm run test:coverage   # same, with a V8 coverage report
-npm run lint            # tsc --noEmit (type-check)
-
-cargo test --manifest-path src-tauri/Cargo.toml   # Rust parser + scope tests
-```
-
-Frontend tests cover scope matching and CIDR edges, argv building for every
-tool, tool-catalog integrity, the remediation knowledge base, demo data,
-severity, the report builder, the scan diff, compliance evaluation, the gallery
-derivation, and the playbook chain — plus component and store tests (charts,
-network map, scope add/remove flow, playbook/demo wiring) under jsdom with React
-Testing Library. Rust tests cover the nmap and nuclei parsers and the scope
-engine. CI (`.github/workflows/ci.yml`) runs the type-check, the JS tests, and
-`cargo test` on every push and pull request.
-
-## Project layout
-
-```
-src/
-  core/
-    types.ts         shared types (mirror src-tauri/src/model.rs)
-    tools.ts         tool catalog across the 4 domains (metadata-driven)
-    argv.ts          build a command line from a preset + params
-    scope.ts         authorized-target matching + validation (UI side)
-    nmapFlags.ts     allowed nmap options (UI side)
-    knowledge.ts     verify / fix / retest reference per finding
-    severity.ts      severity ordering / labels
-    api.ts           Tauri bridge (invoke + events) with browser fallback
-    store.tsx        app state (scope, runs, tool status, theme, modes)
-    demo.ts          synthetic per-tool data for Demo mode
-    text.ts          ANSI stripping
-    playbooks.ts     playbook definitions + web-host helpers
-    playbookRunner.ts  chain orchestration (runScanOnce, runExternalRecon)
-    report.ts        branded HTML report builder
-    history.ts       scan-history snapshots + diff
-    compliance.ts    NIST 800-53 / CIS mapping + evaluation
-    gallery.ts       web-services derivation
-  features/useInstaller.ts   managed-install controller
-  styles/            design system (tokens.css + app.css)
-  views/
-    AppShell.tsx, SideNav.tsx
-    components/       Icon, charts, NetworkMap, Gallery, ToolInstall, CommandSteps
-    pages/           Dashboard, Playbooks, ToolkitPage (runner), Findings,
-                     Changes, Compliance, Scope, Knowledge, Settings
-src-tauri/src/
-  lib.rs             Tauri builder + commands (detect_tools, start_scan,
-                     cancel_scan, scope_check, install_tool, setup_bpf_permissions)
-  runner.rs          spawn, stream stdout/stderr, scope gate, parse, cancel
-  installer.rs       one-click brew/uv installs for tools that aren't included
-  bundled-tools.json  pinned versions and checksums of the included tools
-  scope.rs           authorized-target matching (backend)
-  nmap_args.rs       allowed nmap options (backend)
-  tools.rs           id->binary map + PATH / managed detection
-  parse/nmap.rs      nmap XML -> findings
-  parse/nuclei.rs    nuclei JSONL -> findings
-  model.rs           serde types shared with the frontend
-```
-
-Plugins: `tauri-plugin-shell`, `tauri-plugin-dialog`, `tauri-plugin-opener`
-(external links open in the system browser).
-
-## Extending
-
-- **Add a tool**: append a `ToolDef` to `TOOLS` in `src/core/tools.ts`, add its
-  `id -> binary` to `binary_for` in `src-tauri/src/tools.rs`, and add an argv
-  builder case in `src/core/argv.ts`.
-- **Add a structured parser**: write one in `src-tauri/src/parse/`, set
-  `structured: true` + a `parser` id on the tool, and branch on it in
-  `runner.rs` (nmap and nuclei are the reference implementations).
-- **Add a playbook**: define it in `src/core/playbooks.ts` and add its
-  orchestration to `src/core/playbookRunner.ts`.

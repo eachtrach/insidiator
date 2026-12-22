@@ -55,7 +55,7 @@ export function SettingsPage() {
                     <td style={{ fontWeight: 600 }}>{t.name}</td>
                     <td className="mono muted">{t.binary}</td>
                     <td>{st?.installed ? <span className="badge ok"><span className="dot" />{st.version || "ready"}</span> : <span className="badge">not found</span>}</td>
-                    <td style={{ minWidth: 220 }}>{st?.installed ? <span className="muted">{st.path?.includes("/tools/") && t.install === "bundled" ? "included" : "installed"}</span> : <ToolInstall tool={t} compact />}</td>
+                    <td style={{ minWidth: 220 }}>{st?.installed ? <span className="muted">{st.path?.includes("/tools/") ? "included" : "installed"}</span> : <ToolInstall tool={t} compact />}</td>
                   </tr>
                 );
               })}

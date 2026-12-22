@@ -1,4 +1,4 @@
-import bundled from "../../src-tauri/bundled-tools.json";
+import manifest from "../../src-tauri/bundled-tools.json";
 import { describe, it, expect } from "vitest";
 import { TOOLS, DOMAINS, getTool, toolsByDomain } from "./tools";
 import { buildArgv } from "./argv";
@@ -15,14 +15,14 @@ describe("tool catalog integrity", () => {
       expect(t.presets.length, t.id).toBeGreaterThan(0);
       expect(t.params.length, t.id).toBeGreaterThan(0);
       expect(["recon", "web", "cracking", "traffic"]).toContain(t.domain);
-      expect(["bundled", "brew", "uv"]).toContain(t.install);
+      expect(["brew", "uv"]).toContain(t.install);
     }
   });
   it("structured tools declare a parser", () => {
     for (const t of TOOLS) if (t.structured) expect(t.parser, t.id).toBeTruthy();
   });
-  it("package-manager tools declare a formula", () => {
-    for (const t of TOOLS) if (t.install !== "bundled") expect(t.formula, t.id).toBeTruthy();
+  it("every tool declares an install formula (the fallback when not bundled)", () => {
+    for (const t of TOOLS) expect(t.formula, t.id).toBeTruthy();
   });
   it("preset ids are unique within each tool", () => {
     for (const t of TOOLS) {
@@ -53,8 +53,8 @@ describe("tool catalog integrity", () => {
     expect(getTool("nonexistent")).toBeUndefined();
   });
 
-  it("marks a tool as bundled only if the build ships it", () => {
-    const ids = TOOLS.filter((t) => t.install === "bundled").map((t) => t.id);
-    expect(ids.sort()).toEqual(Object.keys(bundled).sort());
+  it("the bundled flag matches exactly what the build ships", () => {
+    const flagged = TOOLS.filter((t) => t.bundled).map((t) => t.id).sort();
+    expect(flagged).toEqual(Object.keys(manifest.tools).sort());
   });
 });
