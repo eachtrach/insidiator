@@ -15,7 +15,8 @@ Built with Tauri 2 (Rust) + React 19 + TypeScript.
 
 Get the latest `.dmg` from
 [**Releases**](https://github.com/eachtrach/insidiator/releases/latest) (Apple
-Silicon Macs only). Open it and drag Insidiator to Applications.
+Silicon Macs only; roughly 360 MB, since the tools are bundled in). Open it and
+drag Insidiator to Applications.
 
 The app isn't signed by a registered Apple developer, so macOS blocks a
 downloaded copy the first time. To allow it, run:
@@ -24,8 +25,8 @@ downloaded copy the first time. To allow it, run:
 xattr -cr /Applications/Insidiator.app
 ```
 
-nuclei, subfinder, httpx, ffuf and gobuster are included. Install the other tools
-you want from **Settings**.
+Twelve of the fifteen tools are bundled and work with nothing else installed.
+nmap, tshark and wpscan are one-click installs from **Settings**.
 
 ## What it is, and what it is not
 
