@@ -257,7 +257,7 @@ function RunPanel({ tool }: { tool: ToolDef }) {
 }
 
 function needsBpfFix(run: ScanRun): boolean {
-  if (run.toolId !== "tshark" && run.toolId !== "masscan") return false;
+  if (run.toolId !== "tshark" && run.toolId !== "masscan" && run.toolId !== "nmap") return false;
   return /\/dev\/bpf|bpf device|permission denied|operation not permitted|not permitted|rawsock|raw socket|cap_net_raw|must be root|requires? root|run as root|needs? (?:to be )?root|root privilege/i.test(run.output);
 }
 
