@@ -55,6 +55,7 @@ export interface ToolStatus {
   installed: boolean;
   version?: string;
   path?: string;
+  error?: string;
 }
 
 export interface Finding {

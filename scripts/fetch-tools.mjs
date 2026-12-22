@@ -218,7 +218,7 @@ let bundled = 0;
 const skipped = [];
 
 for (const [id, t] of Object.entries(manifest.tools)) {
-  const key = `v${STAMP_VERSION}:${t.kind}@${t.version}/${ARCH}`;
+  const key = `v${STAMP_VERSION}:${t.kind}@${t.version}${t.rev ? `#r${t.rev}` : ""}/${ARCH}`;
   const marker = t.bundleDir || t.kind === "perl" || t.kind === "python" || t.kind === "pip" ? join(out, id) : join(out, id);
   if (stamp[id] === key && existsSync(marker)) { bundled++; continue; }
 

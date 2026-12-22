@@ -54,7 +54,11 @@ export function SettingsPage() {
                   <tr key={t.id}>
                     <td style={{ fontWeight: 600 }}>{t.name}</td>
                     <td className="mono muted">{t.binary}</td>
-                    <td>{st?.installed ? <span className="badge ok"><span className="dot" />{st.version || "ready"}</span> : <span className="badge">not found</span>}</td>
+                    <td>{st?.error
+                        ? <span className="badge" style={{ color: "var(--high)" }} title={st.error}><span className="dot" style={{ background: "var(--high)" }} />{st.error}</span>
+                        : st?.installed
+                          ? <span className="badge ok"><span className="dot" />{st.version || "ready"}</span>
+                          : <span className="badge">not found</span>}</td>
                     <td style={{ minWidth: 220 }}>{st?.installed ? <span className="muted">{st.path?.includes("/tools/") ? "included" : "installed"}</span> : <ToolInstall tool={t} compact />}</td>
                   </tr>
                 );

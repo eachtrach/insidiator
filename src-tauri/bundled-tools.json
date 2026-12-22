@@ -71,7 +71,9 @@
       "url": "https://hashcat.net/files/hashcat-8.1.0.tar.gz",
       "sha256": "df61912cf9d94dd336af9349a864716761fd9ecb3a807e2f0ac56c1b36a3309c",
       "strip": "hashcat-8.1.0",
-      "build": ["make -j$JOBS", "make install PREFIX=$PWD/dist"],
+      "rev": 2,
+      "build": ["make -j$JOBS", "make install PREFIX=$PWD/dist",
+                "install_name_tool -add_rpath @loader_path/../lib dist/bin/hashcat || true"],
       "produces": "dist/bin/hashcat", "bundleDir": "dist", "binInDir": "bin/hashcat"
     }
   }

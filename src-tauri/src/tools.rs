@@ -78,11 +78,42 @@ fn strip_ansi(s: &str) -> String {
     out
 }
 
-fn version_at(path: &PathBuf) -> Option<String> {
-    let out = Command::new(path).arg("--version").output().ok()?;
-    let text = if !out.stdout.is_empty() { out.stdout } else { out.stderr };
-    let s = strip_ansi(&String::from_utf8_lossy(&text));
-    s.lines().next().map(|l| l.trim().chars().take(60).collect())
+/// Pull a tidy "vX.Y.Z" out of a tool's version banner, or None if there isn't
+/// one (then the UI just shows "ready"). Keeps the status column uniform.
+fn clean_version(raw: &str) -> Option<String> {
+    let line = raw.lines().map(str::trim).find(|l| !l.is_empty())?;
+    let line = line.strip_prefix("[INF]").unwrap_or(line).trim();
+    for tok in line.split_whitespace() {
+        let t = tok.trim_start_matches(['v', 'V']);
+        let num: String = t.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+        let num = num.trim_end_matches('.');
+        if num.contains('.') && num.chars().any(|c| c.is_ascii_digit()) {
+            return Some(format!("v{num}"));
+        }
+    }
+    None
+}
+
+/// Run a tool just enough to confirm it works and read its version. Returns the
+/// cleaned version and, if it is present but won't run, a short error.
+fn probe(path: &PathBuf, bin: &str) -> (Option<String>, Option<String>) {
+    // john has no --version flag; run with no args and read its banner.
+    let args: &[&str] = if bin == "john" { &[] } else { &["--version"] };
+    let out = match Command::new(path).args(args).output() {
+        Ok(o) => o,
+        Err(_) => return (None, Some("won't run".into())),
+    };
+    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+    text.push('\n');
+    text.push_str(&String::from_utf8_lossy(&out.stderr));
+    let text = strip_ansi(&text);
+    let low = text.to_lowercase();
+    if low.contains("library not loaded") || low.contains("dyld")
+        || low.contains("image not found") || low.contains("code signature")
+    {
+        return (None, Some("won't run: missing library".into()));
+    }
+    (clean_version(&text), None)
 }
 
 /// A copy shipped inside the app. It wins over anything else on the machine.
@@ -115,16 +146,20 @@ pub fn detect(app: &AppHandle, ids: Vec<String>) -> Vec<ToolStatus> {
         .map(|id| match binary_for(&id) {
             Some(bin) => {
                 match locate(app, bin) {
-                    Some(p) => ToolStatus {
-                        version: version_at(&p),
-                        path: Some(p.to_string_lossy().to_string()),
-                        id,
-                        installed: true,
-                    },
-                    None => ToolStatus { id, installed: false, version: None, path: None },
+                    Some(p) => {
+                        let (version, error) = probe(&p, bin);
+                        ToolStatus {
+                            version,
+                            error,
+                            path: Some(p.to_string_lossy().to_string()),
+                            id,
+                            installed: true,
+                        }
+                    }
+                    None => ToolStatus { id, installed: false, version: None, path: None, error: None },
                 }
             }
-            None => ToolStatus { id, installed: false, version: None, path: None },
+            None => ToolStatus { id, installed: false, version: None, path: None, error: None },
         })
         .collect()
 }
@@ -132,6 +167,15 @@ pub fn detect(app: &AppHandle, ids: Vec<String>) -> Vec<ToolStatus> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clean_version_extracts_a_tidy_number() {
+        assert_eq!(clean_version("Nmap version 7.993 ( https://nmap.org )").as_deref(), Some("v7.993"));
+        assert_eq!(clean_version("[INF] Nuclei Engine Version: v3.11.1").as_deref(), Some("v3.11.1"));
+        assert_eq!(clean_version("Fuzz Faster U Fool - v2.3.0").as_deref(), Some("v2.3.0"));
+        assert_eq!(clean_version("1.10.12#stable").as_deref(), Some("v1.10.12"));
+        assert_eq!(clean_version("ready when you are"), None);
+    }
 
     #[test]
     fn httpx_is_only_taken_from_the_brew_formula() {
