@@ -301,4 +301,4 @@ Plugins: `tauri-plugin-shell`, `tauri-plugin-dialog`, `tauri-plugin-opener`
 
 ## Credits
 
-Built by Stephen Burke and Logan Burke.
+Built by [Stephen Burke](https://github.com/se7enack) and [Logan Burke](https://github.com/lburke2026-source).
