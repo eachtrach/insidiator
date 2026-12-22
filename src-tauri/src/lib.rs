@@ -58,6 +58,16 @@ fn setup_bpf_permissions() -> Result<(), String> {
     }
 }
 
+#[tauri::command]
+fn prereq_status() -> crate::model::PrereqStatus {
+    crate::installer::prereqs()
+}
+
+#[tauri::command]
+fn install_bundle(specs: Vec<crate::model::InstallSpec>) -> Result<(), String> {
+    crate::installer::install_bundle(specs)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -71,7 +81,9 @@ pub fn run() {
             start_scan,
             cancel_scan,
             install_tool,
-            setup_bpf_permissions
+            setup_bpf_permissions,
+            prereq_status,
+            install_bundle
         ])
         .setup(|app| {
             #[cfg(debug_assertions)]

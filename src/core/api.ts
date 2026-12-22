@@ -1,4 +1,4 @@
-import type { Finding, ScopeEntry, ToolStatus } from "./types";
+import type { Finding, InstallSpec, PrereqStatus, ScopeEntry, ToolStatus } from "./types";
 
 /** True when running inside the Tauri shell (real backend available). */
 export const inTauri: boolean =
@@ -112,4 +112,18 @@ export async function openExternal(url: string): Promise<void> {
     } catch { /* fall through to window.open */ }
   }
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/** Which package managers (Homebrew, uv) are present on this machine. */
+export async function prereqStatus(): Promise<PrereqStatus> {
+  if (!inTauri) return { brew: false, uv: false };
+  const { invoke } = await core();
+  return invoke<PrereqStatus>("prereq_status");
+}
+
+/** Install Homebrew if missing, then the given tools, in Terminal. */
+export async function installBundle(specs: InstallSpec[]): Promise<void> {
+  if (!inTauri) throw new Error("backend-unavailable");
+  const { invoke } = await core();
+  await invoke("install_bundle", { specs });
 }

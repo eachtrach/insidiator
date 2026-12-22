@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
-import type { ScanRun, ScopeEntry, ToolStatus } from "./types";
+import type { PrereqStatus, ScanRun, ScopeEntry, ToolStatus } from "./types";
+import { prereqStatus } from "./api";
 
 type Theme = "dark" | "light";
 
@@ -16,6 +17,8 @@ interface Store {
   clearRuns: () => void;
   toolStatus: Record<string, ToolStatus>;
   setToolStatus: (s: ToolStatus[]) => void;
+  prereqs: PrereqStatus | null;
+  refreshPrereqs: () => void;
   demoMode: boolean;
   setDemoMode: (v: boolean) => void;
   expertMode: boolean;
@@ -39,6 +42,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [scope, setScope] = useState<ScopeEntry[]>(() => load<ScopeEntry[]>("wh.scope", []));
   const [runs, setRuns] = useState<ScanRun[]>([]);
   const [toolStatus, setStatus] = useState<Record<string, ToolStatus>>({});
+  const [prereqs, setPrereqs] = useState<PrereqStatus | null>(null);
   const [demoMode, setDemoModeS] = useState<boolean>(() => load<boolean>("wh.demo", false));
   const [expertMode, setExpertModeS] = useState<boolean>(() => load<boolean>("wh.expert", false));
 
@@ -46,6 +50,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { save("wh.scope", scope); }, [scope]);
   useEffect(() => { save("wh.demo", demoMode); }, [demoMode]);
   useEffect(() => { save("wh.expert", expertMode); }, [expertMode]);
+  useEffect(() => { prereqStatus().then(setPrereqs).catch(() => {}); }, []);
+  const refreshPrereqs = useCallback(() => { prereqStatus().then(setPrereqs).catch(() => {}); }, []);
 
   const addScope = useCallback((value: string, label?: string) => {
     setScope((s) => {
@@ -71,9 +77,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
     scope, addScope, removeScope,
     runs, upsertRun, patchRun, appendOutput, clearRuns,
-    toolStatus, setToolStatus,
+    toolStatus, setToolStatus, prereqs, refreshPrereqs,
     demoMode, setDemoMode: setDemoModeS, expertMode, setExpertMode: setExpertModeS,
-  }), [theme, scope, runs, toolStatus, addScope, removeScope, upsertRun, patchRun, appendOutput, clearRuns, setToolStatus, demoMode, expertMode]);
+  }), [theme, scope, runs, toolStatus, addScope, removeScope, upsertRun, patchRun, appendOutput, clearRuns, setToolStatus, prereqs, refreshPrereqs, demoMode, expertMode]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

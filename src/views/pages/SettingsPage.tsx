@@ -1,15 +1,29 @@
+import { useState } from "react";
 import { AppShell } from "../AppShell";
 import { Icon } from "../components/Icon";
 import { useStore } from "../../core/store";
-import { inTauri, detectTools } from "../../core/api";
+import { inTauri, detectTools, installBundle } from "../../core/api";
 import { TOOLS } from "../../core/tools";
 import { ToolInstall } from "../components/ToolInstall";
 
 export function SettingsPage() {
-  const { theme, toggleTheme, toolStatus, setToolStatus, scope, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
+  const { theme, toggleTheme, toolStatus, setToolStatus, prereqs, refreshPrereqs, scope, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
+  const [info, setInfo] = useState<string | null>(null);
   async function recheck() {
     const s = await detectTools(TOOLS.map((t) => t.id));
     setToolStatus(s);
+    refreshPrereqs();
+  }
+  const missing = TOOLS.filter((t) => !toolStatus[t.id]?.installed);
+  function installAll() {
+    installBundle(missing.map((t) => ({ method: t.install, formula: t.formula ?? "" })))
+      .then(() => setInfo(`Opening Terminal to install ${missing.length} tool(s)${prereqs && !prereqs.brew ? " and Homebrew" : ""}. Re-check when it finishes.`))
+      .catch((e) => setInfo(String(e)));
+  }
+  function installBrew() {
+    installBundle([])
+      .then(() => setInfo("Opening Terminal to install Homebrew. Re-check when it finishes."))
+      .catch((e) => setInfo(String(e)));
   }
   return (
     <AppShell title="Settings">
@@ -42,8 +56,19 @@ export function SettingsPage() {
 
         <div className="card mt-4">
           <div className="card-head"><h2>Installed tools</h2>
-            <button className="btn sm hint" onClick={recheck} disabled={!inTauri}>Re-check</button>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn sm" disabled={!inTauri || missing.length === 0} onClick={installAll}>{missing.length ? `Install all missing (${missing.length})` : "All installed"}</button>
+              <button className="btn sm hint" onClick={recheck} disabled={!inTauri}>Re-check</button>
+            </div>
           </div>
+          {prereqs && !prereqs.brew && (
+            <div className="banner warn" style={{ marginBottom: 10 }}>
+              <Icon name="x" />
+              <div style={{ flex: 1 }}>Homebrew isn't installed, and the one-click installs use it. Installing it opens Terminal so macOS can ask for your password.</div>
+              <button className="btn sm primary" disabled={!inTauri} onClick={installBrew}>Install Homebrew</button>
+            </div>
+          )}
+          {info && <div className="banner" style={{ marginBottom: 10 }}>{info}</div>}
           {!inTauri && <div className="banner warn" style={{ marginBottom: 10 }}><Icon name="x" />Detection needs the Tauri backend. Launch with <span className="tag-mono">npm run tauri dev</span>.</div>}
           <table className="tbl">
             <thead><tr><th>Tool</th><th>Binary</th><th>Status</th><th>Install</th></tr></thead>

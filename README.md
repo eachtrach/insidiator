@@ -153,6 +153,12 @@ button in Settings instead:
 - **wpscan**: its licence forbids shipping it inside a product. Installing it from
   your own Homebrew is fine, so it stays an install.
 
+If Homebrew isn't installed, **Settings** offers a one-click **Install Homebrew**
+(it opens Terminal so macOS can prompt for your password; the app never handles
+it), and **Install all missing** sets up Homebrew if needed and then installs
+every tool that isn't already present. The per-tool Install buttons do the same
+bootstrap when Homebrew is absent.
+
 Because the C tools are compiled during the build, a full build needs Xcode's
 command-line compiler (`xcode-select --install`), and the finished `.dmg` is
 large (roughly 300-400 MB). Each bundled tool's upstream licence is placed in

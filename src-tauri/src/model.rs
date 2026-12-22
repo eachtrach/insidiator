@@ -69,3 +69,15 @@ pub struct InstallDone {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }
+
+#[derive(Deserialize)]
+pub struct InstallSpec {
+    pub method: String,
+    pub formula: String,
+}
+
+#[derive(Serialize)]
+pub struct PrereqStatus {
+    pub brew: bool,
+    pub uv: bool,
+}

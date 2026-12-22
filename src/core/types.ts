@@ -105,3 +105,6 @@ export interface RemediationItem {
   retest: string[];    // how to confirm it is fixed
   references: { label: string; url: string }[];
 }
+
+export interface PrereqStatus { brew: boolean; uv: boolean; }
+export interface InstallSpec { method: string; formula: string; }
