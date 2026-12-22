@@ -102,7 +102,7 @@ function ensurePython() {
     }
     rmSync(pythonDir, { recursive: true, force: true });
     extract(tgz, tmp); // unpacks a top-level "python/" directory
-    cpSync(join(tmp, "python"), pythonDir, { recursive: true });
+    cpSync(join(tmp, "python"), pythonDir, { recursive: true, dereference: true });
     stamp.python = key;
     writeFileSync(stampFile, JSON.stringify(stamp, null, 2));
   } finally {
@@ -137,7 +137,7 @@ function doSource(id, t, tmp) {
 function doPerl(id, t, tmp) {
   const src = doSource(id, t, tmp);
   const dst = join(out, `${id}.d`);
-  cpSync(join(src, t.dir), dst, { recursive: true });
+  cpSync(join(src, t.dir), dst, { recursive: true, dereference: true });
   saveLicense(id, src, t.license);
   writeWrapper(id, `exec /usr/bin/perl "$DIR/${id}.d/${t.entry}" "$@"`);
 }
@@ -146,7 +146,7 @@ function doPython(id, t, tmp) {
   ensurePython();
   const src = doSource(id, t, tmp);
   const dst = join(out, `${id}.d`);
-  cpSync(src, dst, { recursive: true });
+  cpSync(src, dst, { recursive: true, dereference: true });
   saveLicense(id, src, t.license);
   writeWrapper(id, `exec "$DIR/python/bin/python3" "$DIR/${id}.d/${t.entry}" "$@"`);
 }
@@ -169,7 +169,7 @@ function doCompile(id, t, tmp) {
   saveLicense(id, src, t.license);
   if (t.bundleDir) {
     const dst = join(out, `${id}.d`);
-    cpSync(join(src, t.bundleDir), dst, { recursive: true });
+    cpSync(join(src, t.bundleDir), dst, { recursive: true, dereference: true });
     writeWrapper(id, `cd "$DIR/${id}.d" && exec "./${t.binInDir}" "$@"`);
   } else {
     copyFileSync(built, join(out, id));
