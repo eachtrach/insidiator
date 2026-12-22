@@ -1,4 +1,6 @@
-# Insidiator
+# The Insidiator 
+<img width="80" height="80" alt="logo" src="https://github.com/user-attachments/assets/9026c824-f9fd-4174-9e43-a6102c9eaad6" />
+
 
 Insidiator is a DevOps / security operations (DevSecOps) tool for assessing and
 hardening the environments you run. It gives the standard open-source security
