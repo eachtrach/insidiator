@@ -27,6 +27,7 @@ const out = join(root, "tools");
 const licenses = join(out, "licenses");
 const stampFile = join(out, ".stamp.json");
 const JOBS = String(Math.max(1, cpus().length));
+const STAMP_VERSION = 2; // bump to force reassembly of the tools folder
 
 // python-build-standalone names its macOS assets by this triple.
 const ARCH = { aarch64: "arm64", x86_64: "x64" }[process.env.TAURI_ENV_ARCH] ?? (process.arch === "arm64" ? "arm64" : "x64");
@@ -81,7 +82,7 @@ function clean(id) {
 function ensurePython() {
   const { tag, series } = manifest.runtime.python;
   const pythonDir = join(out, "python");
-  const key = `python@${tag}/${series}/${PY_TRIPLE}`;
+  const key = `v${STAMP_VERSION}:python@${tag}/${series}/${PY_TRIPLE}`;
   if (stamp.python === key && existsSync(join(pythonDir, "bin", "python3"))) return pythonDir;
 
   console.log(`Resolving standalone Python ${series} (${tag}, ${PY_TRIPLE})`);
@@ -192,7 +193,7 @@ let bundled = 0;
 const skipped = [];
 
 for (const [id, t] of Object.entries(manifest.tools)) {
-  const key = `${t.kind}@${t.version}/${ARCH}`;
+  const key = `v${STAMP_VERSION}:${t.kind}@${t.version}/${ARCH}`;
   const marker = t.bundleDir || t.kind === "perl" || t.kind === "python" || t.kind === "pip" ? join(out, id) : join(out, id);
   if (stamp[id] === key && existsSync(marker)) { bundled++; continue; }
 
