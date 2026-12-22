@@ -15,11 +15,11 @@
 import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
 import {
-  chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync,
-  readFileSync, readdirSync, rmSync, writeFileSync,
+  chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync,
+  readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { tmpdir, cpus } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../src-tauri/", import.meta.url));
@@ -187,6 +187,31 @@ function findFile(dir, name) {
   return null;
 }
 
+// Tauri's resource bundler rejects symlinks, and tools like hashcat install an
+// absolute symlink into the build temp dir that dangles once it's removed. Walk
+// the finished tree and replace every symlink with a real copy of its target.
+// A dead link is repaired from a same-named file beside it when one exists.
+function repairSymlinks(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isSymbolicLink()) {
+      let target = null;
+      try { target = realpathSync(p); } catch { /* dead link */ }
+      if (!target || !existsSync(target)) {
+        const sib = join(dir, basename(readlinkSync(p)));
+        target = sib !== p && existsSync(sib) ? sib : null;
+      }
+      rmSync(p, { force: true });
+      if (target) {
+        if (statSync(target).isDirectory()) cpSync(target, p, { recursive: true });
+        else { copyFileSync(target, p); chmodSync(p, lstatSync(target).mode & 0o777); }
+      }
+    } else if (e.isDirectory()) {
+      repairSymlinks(p);
+    }
+  }
+}
+
 // --- main --------------------------------------------------------------------
 const handlers = { prebuilt: doPrebuilt, perl: doPerl, python: doPython, pip: doPip, compile: doCompile };
 let bundled = 0;
@@ -216,5 +241,6 @@ for (const [id, t] of Object.entries(manifest.tools)) {
   }
 }
 
+repairSymlinks(out);
 console.log(`\nBundled ${bundled}/${Object.keys(manifest.tools).length} tools.`);
 if (skipped.length) console.warn(`Not bundled (installable from Settings instead):\n  - ${skipped.join("\n  - ")}`);
