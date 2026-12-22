@@ -200,7 +200,7 @@ function RunPanel({ tool }: { tool: ToolDef }) {
           return (
             <div className="field" key={p.key}>
               <label>{p.label}{p.isTarget ? " · scope-checked" : ""}</label>
-              <input className="input" placeholder={p.placeholder}
+              <input className="input" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder={p.placeholder}
                 value={vals[p.key] ?? ""} onChange={(e) => setVals((s) => ({ ...s, [p.key]: e.target.value }))} />
               {p.help && <div className="help">{p.help}</div>}
             </div>

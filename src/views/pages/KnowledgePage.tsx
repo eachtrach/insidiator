@@ -17,7 +17,7 @@ export function KnowledgePage() {
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="row">
             <Icon name="search" />
-            <input className="input" placeholder="Search findings and remediation…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Search findings and remediation…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
         <div className="grid" style={{ gap: 14 }}>

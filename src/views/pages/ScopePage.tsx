@@ -31,13 +31,13 @@ export function ScopePage() {
           <div className="row wrap" style={{ alignItems: "flex-end" }}>
             <div className="field" style={{ flex: 2, marginBottom: 0 }}>
               <label>Target value</label>
-              <input className="input" placeholder="10.0.0.0/24, host.example.com, *.example.com"
+              <input className="input" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="10.0.0.0/24, host.example.com, *.example.com"
                 value={val} onChange={(e) => { setVal(e.target.value); setErr(null); }}
                 onKeyDown={(e) => e.key === "Enter" && add()} />
             </div>
             <div className="field" style={{ flex: 1, marginBottom: 0 }}>
               <label>Label (optional)</label>
-              <input className="input" placeholder="e.g. staging" value={label} onChange={(e) => setLabel(e.target.value)}
+              <input className="input" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="e.g. staging" value={label} onChange={(e) => setLabel(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && add()} />
             </div>
             <button className="btn primary" onClick={add}><Icon name="plus" /> Add</button>

@@ -81,7 +81,7 @@ export function PlaybooksPage() {
 
           <div className="field mt-3">
             <label>Target{demoMode ? "" : " \u00b7 scope-checked"}</label>
-            <input className="input" placeholder="10.0.0.0/24 or host.example.com"
+            <input className="input" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="10.0.0.0/24 or host.example.com"
               value={target} onChange={(e) => setTarget(e.target.value)} />
           </div>
 
