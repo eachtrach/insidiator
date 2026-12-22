@@ -1,12 +1,12 @@
 import React from "react";
 import { Icon } from "./components/Icon";
 import { useStore } from "../core/store";
-import { inTauri } from "../core/api";
+import { inTauri, openExternal } from "../core/api";
 
 export function AppShell({
   title, subtitle, actions, children,
 }: { title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
-  const { theme, toggleTheme, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
+  const { theme, toggleTheme, demoMode, setDemoMode, expertMode, setExpertMode, update, appVersion, dismissUpdate } = useStore();
   return (
     <div className="main">
       <header className="topbar">
@@ -26,6 +26,16 @@ export function AppShell({
         </div>
       </header>
       <div className="content">
+        {update && (
+          <div className="banner mt-2" style={{ marginBottom: 16 }}>
+            <Icon name="ext" />
+            <div style={{ flex: 1 }}>
+              <b>Update available: v{update.version}.</b> <span className="muted">You have v{appVersion}.</span>
+            </div>
+            <button className="btn sm primary" onClick={() => openExternal(update.url)}>Download</button>
+            <button className="btn sm ghost" title="Dismiss" onClick={dismissUpdate}><Icon name="x" /></button>
+          </div>
+        )}
         {!inTauri && (
           <div className="banner warn mt-2" style={{ marginBottom: 16 }}>
             <Icon name="x" />

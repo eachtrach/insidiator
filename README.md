@@ -42,6 +42,9 @@ xattr -cr /Applications/Insidiator.app
 Twelve of the fifteen tools are bundled and work with nothing else installed.
 nmap, tshark and wpscan are one-click installs from **Settings**.
 
+On launch the app checks GitHub for newer releases and shows an in-app update
+banner when a newer `.dmg` is published.
+
 ## What it is, and what it is not
 
 - **It is** a launcher, orchestration, and reporting layer. It runs
@@ -295,3 +298,7 @@ Plugins: `tauri-plugin-shell`, `tauri-plugin-dialog`, `tauri-plugin-opener`
   `runner.rs` (nmap and nuclei are the reference implementations).
 - **Add a playbook**: define it in `src/core/playbooks.ts` and add its
   orchestration to `src/core/playbookRunner.ts`.
+
+## Credits
+
+Built by Stephen Burke and Logan Burke.

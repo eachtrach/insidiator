@@ -2,12 +2,12 @@ import { useState } from "react";
 import { AppShell } from "../AppShell";
 import { Icon } from "../components/Icon";
 import { useStore } from "../../core/store";
-import { inTauri, detectTools, installBundle } from "../../core/api";
+import { inTauri, detectTools, installBundle, openExternal, REPO_URL } from "../../core/api";
 import { TOOLS } from "../../core/tools";
 import { ToolInstall } from "../components/ToolInstall";
 
 export function SettingsPage() {
-  const { theme, toggleTheme, toolStatus, setToolStatus, prereqs, refreshPrereqs, scope, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
+  const { theme, toggleTheme, toolStatus, setToolStatus, prereqs, refreshPrereqs, appVersion, update, scope, demoMode, setDemoMode, expertMode, setExpertMode } = useStore();
   const [info, setInfo] = useState<string | null>(null);
   async function recheck() {
     const s = await detectTools(TOOLS.map((t) => t.id));
@@ -99,6 +99,14 @@ export function SettingsPage() {
             authorized-scope allowlist before running anything, streams output, and parses results into findings.
             It contains no exploit payloads. Scope currently holds {scope.length} {scope.length === 1 ? "entry" : "entries"}.
           </p>
+          <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
+            <span className="badge ok"><span className="dot" />v{appVersion}</span>
+            {update
+              ? <button className="btn sm primary" onClick={() => openExternal(update.url)}>Update to v{update.version}</button>
+              : inTauri ? <span className="muted" style={{ fontSize: 12 }}>Up to date</span> : null}
+            <button className="btn sm" onClick={() => openExternal(REPO_URL)}>GitHub <Icon name="ext" size={12} /></button>
+          </div>
+          <p className="dim" style={{ marginTop: 10, marginBottom: 0 }}>Built by Stephen Burke and Logan Burke.</p>
         </div>
       </div>
     </AppShell>

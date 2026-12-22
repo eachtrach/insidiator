@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import type { PrereqStatus, ScanRun, ScopeEntry, ToolStatus } from "./types";
-import { prereqStatus } from "./api";
+import { prereqStatus, getAppVersion, checkForUpdate, inTauri, type UpdateInfo } from "./api";
 
 type Theme = "dark" | "light";
 
@@ -19,6 +19,9 @@ interface Store {
   setToolStatus: (s: ToolStatus[]) => void;
   prereqs: PrereqStatus | null;
   refreshPrereqs: () => void;
+  appVersion: string;
+  update: UpdateInfo | null;
+  dismissUpdate: () => void;
   demoMode: boolean;
   setDemoMode: (v: boolean) => void;
   expertMode: boolean;
@@ -43,6 +46,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [runs, setRuns] = useState<ScanRun[]>([]);
   const [toolStatus, setStatus] = useState<Record<string, ToolStatus>>({});
   const [prereqs, setPrereqs] = useState<PrereqStatus | null>(null);
+  const [appVersion, setAppVersion] = useState("dev");
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [demoMode, setDemoModeS] = useState<boolean>(() => load<boolean>("wh.demo", false));
   const [expertMode, setExpertModeS] = useState<boolean>(() => load<boolean>("wh.expert", false));
 
@@ -52,6 +57,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { save("wh.expert", expertMode); }, [expertMode]);
   useEffect(() => { prereqStatus().then(setPrereqs).catch(() => {}); }, []);
   const refreshPrereqs = useCallback(() => { prereqStatus().then(setPrereqs).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!inTauri) return;
+    getAppVersion().then((v) => {
+      setAppVersion(v);
+      checkForUpdate(v).then(setUpdate).catch(() => {});
+    }).catch(() => {});
+  }, []);
+  const dismissUpdate = useCallback(() => setUpdate(null), []);
 
   const addScope = useCallback((value: string, label?: string) => {
     setScope((s) => {
@@ -77,9 +90,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
     scope, addScope, removeScope,
     runs, upsertRun, patchRun, appendOutput, clearRuns,
-    toolStatus, setToolStatus, prereqs, refreshPrereqs,
+    toolStatus, setToolStatus, prereqs, refreshPrereqs, appVersion, update, dismissUpdate,
     demoMode, setDemoMode: setDemoModeS, expertMode, setExpertMode: setExpertModeS,
-  }), [theme, scope, runs, toolStatus, addScope, removeScope, upsertRun, patchRun, appendOutput, clearRuns, setToolStatus, prereqs, refreshPrereqs, demoMode, expertMode]);
+  }), [theme, scope, runs, toolStatus, addScope, removeScope, upsertRun, patchRun, appendOutput, clearRuns, setToolStatus, prereqs, refreshPrereqs, appVersion, update, dismissUpdate, demoMode, expertMode]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

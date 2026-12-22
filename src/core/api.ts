@@ -127,3 +127,49 @@ export async function installBundle(specs: InstallSpec[]): Promise<void> {
   const { invoke } = await core();
   await invoke("install_bundle", { specs });
 }
+
+const REPO = "eachtrach/insidiator";
+export const REPO_URL = `https://github.com/${REPO}`;
+
+/** The running app's version (from tauri.conf), or "dev" outside the shell. */
+export async function getAppVersion(): Promise<string> {
+  if (!inTauri) return "dev";
+  try {
+    const m = await import("@tauri-apps/api/app");
+    return await m.getVersion();
+  } catch {
+    return "dev";
+  }
+}
+
+export interface UpdateInfo { version: string; url: string; }
+
+function isNewer(a: string, b: string): boolean {
+  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? 0, y = pb[i] ?? 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+/** Latest GitHub release that ships a .dmg, if it is newer than `current`. */
+export async function checkForUpdate(current: string): Promise<UpdateInfo | null> {
+  if (!inTauri || current === "dev") return null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) return null;
+    const rel = (await res.json()) as { tag_name?: string; html_url?: string; assets?: { name: string }[] };
+    const tag = (rel.tag_name ?? "").replace(/^v/, "");
+    const hasDmg = (rel.assets ?? []).some((a) => a.name.toLowerCase().endsWith(".dmg"));
+    if (tag && hasDmg && isNewer(tag, current)) {
+      return { version: tag, url: rel.html_url ?? `${REPO_URL}/releases/latest` };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
