@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
+    "tools": "node scripts/fetch-tools.mjs",
     "tauri": "tauri",
     "test": "vitest run",
     "test:watch": "vitest",

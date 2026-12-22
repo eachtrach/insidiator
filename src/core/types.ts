@@ -42,8 +42,8 @@ export interface ToolDef {
   params: ToolParam[];
   /** Requires a target inside authorized scope before it may run. */
   needsScope: boolean;
-  /** How Insidiator can install it: "fetch" (download verified binary) or "brew". */
-  install: "fetch" | "brew" | "uv";
+  /** "bundled" ships inside the app; the others are installed on request. */
+  install: "bundled" | "brew" | "uv";
   /** Package name for brew/uv install. */
   formula?: string;
 }

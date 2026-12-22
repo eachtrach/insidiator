@@ -49,7 +49,7 @@ fn brew_formula_bin(prefixes: &[&str], formula: &str, bin: &str) -> Option<PathB
 /// Find the binary to use for a tool. Detection and the scan runner both go
 /// through here, so what Settings shows is what actually runs.
 pub fn locate(app: &AppHandle, bin: &str) -> Option<PathBuf> {
-    if let Some(p) = managed(app, bin) {
+    if let Some(p) = bundled(app, bin) {
         return Some(p);
     }
     if bin == "httpx" {
@@ -85,9 +85,10 @@ fn version_at(path: &PathBuf) -> Option<String> {
     s.lines().next().map(|l| l.trim().chars().take(60).collect())
 }
 
-fn managed(app: &AppHandle, bin: &str) -> Option<PathBuf> {
-    let p = app.path().app_data_dir().ok()?.join("bin").join(bin);
-    if p.is_file() { Some(p) } else { None }
+/// A copy shipped inside the app. It wins over anything else on the machine.
+fn bundled(app: &AppHandle, bin: &str) -> Option<PathBuf> {
+    let p = app.path().resource_dir().ok()?.join("tools").join(bin);
+    p.is_file().then_some(p)
 }
 
 /// User-level install locations not always on PATH: uv -> ~/.local/bin,

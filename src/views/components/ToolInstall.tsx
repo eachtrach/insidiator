@@ -2,16 +2,16 @@ import { Icon } from "./Icon";
 import { useInstaller } from "../../features/useInstaller";
 import type { ToolDef } from "../../core/types";
 
-/** Install button + streamed output. fetch = download verified binary; brew = run Homebrew. */
+/** Install button + streamed output. */
 export function ToolInstall({ tool, compact }: { tool: ToolDef; compact?: boolean }) {
   const { installing, log, note, run, available } = useInstaller(tool);
-  const label =
-    tool.install === "fetch" ? "Install"
-    : tool.install === "uv" ? "Install with uv"
-    : "Install with Homebrew";
-  const sub =
-    tool.install === "fetch" ? "Downloads the verified official binary into the app. No terminal needed."
-    : `Runs ${tool.brew}.`;
+
+  if (tool.install === "bundled") {
+    return <span className="muted">{tool.binary} should be included but is missing from this build. Reinstall Insidiator.</span>;
+  }
+
+  const label = tool.install === "uv" ? "Install with uv" : "Install with Homebrew";
+  const sub = `Runs ${tool.brew}.`;
 
   return (
     <div className={compact ? "" : "banner warn"} style={compact ? {} : { flexDirection: "column", alignItems: "stretch" }}>

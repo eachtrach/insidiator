@@ -55,7 +55,7 @@ export function SettingsPage() {
                     <td style={{ fontWeight: 600 }}>{t.name}</td>
                     <td className="mono muted">{t.binary}</td>
                     <td>{st?.installed ? <span className="badge ok"><span className="dot" />{st.version || "ready"}</span> : <span className="badge">not found</span>}</td>
-                    <td style={{ minWidth: 220 }}>{st?.installed ? <span className="muted">{t.install === "fetch" ? "managed" : "installed"}</span> : <ToolInstall tool={t} compact />}</td>
+                    <td style={{ minWidth: 220 }}>{st?.installed ? <span className="muted">{st.path?.includes("/tools/") && t.install === "bundled" ? "included" : "installed"}</span> : <ToolInstall tool={t} compact />}</td>
                   </tr>
                 );
               })}
@@ -66,7 +66,7 @@ export function SettingsPage() {
         <div className="card mt-4">
           <div className="card-head"><h2>About</h2></div>
           <p className="dim" style={{ marginTop: 0 }}>
-            Insidiator is a front-end for security tools you install yourself. It builds commands, enforces an
+            Insidiator is a front-end for standard security tools, some included and some you install. It builds commands, enforces an
             authorized-scope allowlist before running anything, streams output, and parses results into findings.
             It contains no exploit payloads. Scope currently holds {scope.length} {scope.length === 1 ? "entry" : "entries"}.
           </p>

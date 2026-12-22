@@ -1,0 +1,57 @@
+{
+  "nuclei": {
+    "version": "3.11.1",
+    "arm64": {
+      "url": "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_macOS_arm64.zip",
+      "sha256": "7d7e291addd1fc29a9bf8d089afe878a9799b20229cbea2fb1693fc40fd4c5f0"
+    },
+    "x64": {
+      "url": "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_macOS_amd64.zip",
+      "sha256": "75c47ce11e9dbd4288a1c895ed85e3c4df9f4acb8237d6d178da6dccd1628f2a"
+    }
+  },
+  "subfinder": {
+    "version": "2.17.0",
+    "arm64": {
+      "url": "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_macOS_arm64.zip",
+      "sha256": "012d6ff91ef932ac6d1a321fb5735cf1412168d163e6adbc6cbe5fc42fe03c3b"
+    },
+    "x64": {
+      "url": "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_macOS_amd64.zip",
+      "sha256": "75bf5990b409c6fd1116c81cd64fbdfd2cfd5bfb1f43542035b42344cb9fdffa"
+    }
+  },
+  "httpx": {
+    "version": "1.13.1",
+    "arm64": {
+      "url": "https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_macOS_arm64.zip",
+      "sha256": "9c4a98da3f6120cd0ad5f996df7830fd3b57378a03c22b718598976b0c88906f"
+    },
+    "x64": {
+      "url": "https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_macOS_amd64.zip",
+      "sha256": "bbd19f58af9a77f285a4792a2d45d5931f572616f912b6b213820549f989f337"
+    }
+  },
+  "ffuf": {
+    "version": "2.3.0",
+    "arm64": {
+      "url": "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_macOS_arm64.tar.gz",
+      "sha256": "891e6358f7c72c951ce6fcef82a3736e91b34034e95edbd305505c9d31cfff13"
+    },
+    "x64": {
+      "url": "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_macOS_amd64.tar.gz",
+      "sha256": "c1d1a0320b299d2c7f3a62163b336fe861954ea865bab13b9e80f128eb985997"
+    }
+  },
+  "gobuster": {
+    "version": "3.8.2",
+    "arm64": {
+      "url": "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Darwin_arm64.tar.gz",
+      "sha256": "dc37fdfcb67db44e90f54db785218e2ed4ba4fe7552979f9032c6cc8df93d94e"
+    },
+    "x64": {
+      "url": "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Darwin_x86_64.tar.gz",
+      "sha256": "f98ff2425bb1fda031556e1459ee86160a539464274a785cb203524fc8121df3"
+    }
+  }
+}

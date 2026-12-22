@@ -6,8 +6,8 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5273",
-    "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build"
+    "beforeDevCommand": "npm run tools && npm run dev",
+    "beforeBuildCommand": "npm run tools && npm run build"
   },
   "app": {
     "windows": [
@@ -24,6 +24,7 @@
   "bundle": {
     "active": true,
     "targets": ["dmg", "app"],
-    "icon": ["icons/icon.png"]
+    "icon": ["icons/icon.png"],
+    "resources": { "tools/": "tools/" }
   }
 }

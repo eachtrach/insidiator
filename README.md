@@ -24,17 +24,18 @@ downloaded copy the first time. To allow it, run:
 xattr -cr /Applications/Insidiator.app
 ```
 
-The security tools aren't included. Install the ones you want from **Settings**.
+nuclei, subfinder, httpx, ffuf and gobuster are included. Install the other tools
+you want from **Settings**.
 
 ## What it is, and what it is not
 
-- **It is** a launcher, orchestration, and reporting layer. It shells out to
-  tools *you* install, enforces an authorized-targets allowlist before anything
+- **It is** a launcher, orchestration, and reporting layer. It runs
+  standard security tools, enforces an authorized-targets allowlist before anything
   runs, streams output, parses results into findings, and maps those findings to
   remediation, visuals, and compliance controls.
 - **It is not** an exploit framework. There are no payloads, no malware, and no
-  attack code in this repo. Every capability comes from a third-party binary you
-  install yourself and run against systems you are authorized to test.
+  attack code in this repo. Every capability comes from a third-party tool that
+  you run against systems you are authorized to test.
 
 ## Safety model
 
@@ -107,27 +108,31 @@ Two toggles in the top bar (and in Settings):
 - **Expert** — show the exact command line and advanced flags. Off (default)
   keeps the interface focused on presets and plain-language descriptions.
 
-## Installing tools from inside the app
+## Included tools, and installing the rest
 
-In **Settings** (and on each toolkit's "not detected" panel) every tool has an
-**Install** button:
+**nuclei, subfinder, httpx, ffuf and gobuster ship inside the app**, so they work
+on any Mac with nothing else installed. The included copy is always used, even if
+another version is on the machine. nuclei still needs internet access on first
+use to download its templates.
 
-- **ffuf, nuclei** are fetched directly: the app downloads the pinned official
-  release (ffuf v2.3.0, nuclei v3.11.1), verifies its SHA256, and drops the
-  binary in the app's own data folder. Nothing is bundled into the installer and
-  nothing touches your system dirs.
-- Most other tools install via a one-click package-manager command: `brew`
-  for nmap, nikto, sqlmap, john, hashcat, tshark, masscan, subfinder, httpx,
-  sslscan, gobuster, and wpscan (from the WPScan team's own tap); `uv` for
-  wafw00f, with uv's own Python so a broken Homebrew Python can't affect it (uv
-  is installed via brew if missing). Tools in `~/.local/bin` are detected too.
-  httpx is only accepted from its Homebrew formula, because Python's httpx
-  library installs an unrelated command with the same name. They aren't bundled
-  on purpose: some are GPL/NPSL-licensed (redistribution strings attached) and
-  some (nmap raw sockets, tshark packet capture) need OS-level privileges that
-  bundling can't grant anyway.
+`npm run tools` downloads them into `src-tauri/tools/` and runs automatically
+before `tauri dev` and `tauri build`. Versions and SHA-256 checksums are pinned in
+`src-tauri/bundled-tools.json`, and each tool's licence ships with it. To update a
+tool, change its version, URLs and checksums there.
 
-A managed (fetched) binary is always preferred over one on your PATH. For live
+The other tools have an **Install** button in **Settings** and on each toolkit's
+"not detected" panel:
+
+- `brew` for nmap, nikto, sqlmap, john, hashcat, tshark, masscan, sslscan and
+  wpscan (from the WPScan team's own tap)
+- `uv` for wafw00f, with uv's own Python so a broken Homebrew Python can't affect
+  it (uv is installed via brew if missing)
+
+They aren't included yet because they have to be built for macOS, need Python,
+Perl or Ruby, or have licence terms to settle first (nmap's treats an app that
+bundles it as a derivative work).
+
+For live
 packet capture, tshark also needs the ChmodBPF helper; the app detects the BPF
 permission error and offers a one-click "Set up capture permissions" (it opens
 Terminal so macOS can prompt for your admin password — the app never handles it).
@@ -139,7 +144,7 @@ Terminal so macOS can prompt for your admin password — the app never handles i
 - Xcode Command Line Tools: `xcode-select --install`
 - Optionally, the tools you want to drive (or install them from the app):
   ```sh
-  brew install nmap nuclei ffuf nikto sqlmap john-jumbo hashcat wireshark
+  brew install nmap nikto sqlmap john-jumbo hashcat wireshark
   ```
 
 > This project was scaffolded in a Linux VM, so a committed `node_modules` may be
@@ -166,7 +171,7 @@ ignored by git, so builds don't pile up in the repo history.
 ## Tests
 
 ```sh
-npm test                # vitest: 159 tests (logic + components) across 21 files
+npm test                # vitest: 160 tests (logic + components) across 21 files
 npm run test:coverage   # same, with a V8 coverage report
 npm run lint            # tsc --noEmit (type-check)
 
@@ -215,7 +220,8 @@ src-tauri/src/
   lib.rs             Tauri builder + commands (detect_tools, start_scan,
                      cancel_scan, scope_check, install_tool, setup_bpf_permissions)
   runner.rs          spawn, stream stdout/stderr, scope gate, parse, cancel
-  installer.rs       fetch+verify managed tools; one-click brew
+  installer.rs       one-click brew/uv installs for tools that aren't included
+  bundled-tools.json  pinned versions and checksums of the included tools
   scope.rs           authorized-target matching (backend)
   nmap_args.rs       allowed nmap options (backend)
   tools.rs           id->binary map + PATH / managed detection
