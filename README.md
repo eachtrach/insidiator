@@ -267,17 +267,19 @@ src/
                      Changes, Compliance, Scope, Knowledge, Settings
 src-tauri/src/
   lib.rs             Tauri builder + commands (detect_tools, start_scan,
-                     cancel_scan, scope_check, install_tool, setup_bpf_permissions)
+                     cancel_scan, scope_check, install_tool, setup_bpf_permissions,
+                     prereq_status, install_bundle)
   runner.rs          spawn, stream stdout/stderr, scope gate, parse, cancel
-  installer.rs       one-click brew/uv installs for tools that aren't included
+  installer.rs       one-click brew/uv installs + Homebrew bootstrap
   bundled-tools.json  pinned versions and checksums of the included tools
   scope.rs           authorized-target matching (backend)
   nmap_args.rs       allowed nmap options (backend)
   tools.rs           id->binary map + detection (bundled copy wins over PATH)
-scripts/fetch-tools.mjs  assembles src-tauri/tools/ before each build
   parse/nmap.rs      nmap XML -> findings
   parse/nuclei.rs    nuclei JSONL -> findings
   model.rs           serde types shared with the frontend
+scripts/
+  fetch-tools.mjs    assembles src-tauri/tools/ before each build
 ```
 
 Plugins: `tauri-plugin-shell`, `tauri-plugin-dialog`, `tauri-plugin-opener`
