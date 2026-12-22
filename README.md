@@ -149,3 +149,126 @@ packet capture, tshark also needs the ChmodBPF helper; the app detects the BPF
 permission error and offers a one-click "Set up capture permissions" (it opens
 Terminal so macOS can prompt for your admin password — the app never handles it).
 
+## Prerequisites (on the Mac)
+
+- [Node.js](https://nodejs.org) 22+
+- [Rust](https://rustup.rs) (stable)
+- Xcode Command Line Tools: `xcode-select --install`
+- Optionally, the tools you want to drive (or install them from the app):
+  ```sh
+  brew install nmap wireshark wpscanteam/tap/wpscan
+  ```
+
+> This project was scaffolded in a Linux VM, so a committed `node_modules` may be
+> Linux-built. On the Mac, reinstall clean: `rm -rf node_modules && npm install`.
+
+## Run
+
+```sh
+npm install
+npm run tauri dev      # full app with the Rust backend (real scanning)
+npm run dev            # UI-only preview in a browser (no backend; use Demo mode)
+```
+
+## Build a .app / .dmg
+
+```sh
+npm run tauri build    # output in src-tauri/target/release/bundle/
+```
+
+The build first runs `npm run tools`, which assembles `src-tauri/tools/`:
+it downloads the prebuilt tools and compiles masscan, sslscan, john and hashcat
+from source, so the first build needs a network connection and takes a few
+minutes. `.dmg` files are git-ignored, so builds don't pile up in the repo.
+
+Builds are unsigned, so see [Download](#download) for the first launch on another
+Mac.
+
+**Publishing a release.** Push a tag and CI does the rest:
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` builds the `.dmg` on a macOS (Apple Silicon)
+runner and attaches it to a GitHub Release for that tag. To publish by hand
+instead, run `npm run tauri build` and upload the `.dmg` from
+`src-tauri/target/release/bundle/dmg/` to a release.
+
+## Tests
+
+```sh
+npm test                # vitest: 160 tests (logic + components) across 21 files
+npm run test:coverage   # same, with a V8 coverage report
+npm run lint            # tsc --noEmit (type-check)
+
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust parser + scope tests
+```
+
+Frontend tests cover scope matching and CIDR edges, argv building for every
+tool, tool-catalog integrity, the remediation knowledge base, demo data,
+severity, the report builder, the scan diff, compliance evaluation, the gallery
+derivation, and the playbook chain — plus component and store tests (charts,
+network map, scope add/remove flow, playbook/demo wiring) under jsdom with React
+Testing Library. Rust tests cover the nmap and nuclei parsers and the scope
+engine. CI (`.github/workflows/ci.yml`) runs the type-check, the JS tests, and
+`cargo test` on every push and pull request; `release.yml` builds and publishes
+the `.dmg` when a `v*` tag is pushed.
+
+## Project layout
+
+```
+src/
+  core/
+    types.ts         shared types (mirror src-tauri/src/model.rs)
+    tools.ts         tool catalog across the 4 domains (metadata-driven)
+    argv.ts          build a command line from a preset + params
+    scope.ts         authorized-target matching + validation (UI side)
+    nmapFlags.ts     allowed nmap options (UI side)
+    knowledge.ts     verify / fix / retest reference per finding
+    severity.ts      severity ordering / labels
+    api.ts           Tauri bridge (invoke + events) with browser fallback
+    store.tsx        app state (scope, runs, tool status, theme, modes)
+    demo.ts          synthetic per-tool data for Demo mode
+    text.ts          ANSI stripping
+    playbooks.ts     playbook definitions + web-host helpers
+    playbookRunner.ts  chain orchestration (runScanOnce, runExternalRecon)
+    report.ts        branded HTML report builder
+    history.ts       scan-history snapshots + diff
+    compliance.ts    NIST 800-53 / CIS mapping + evaluation
+    gallery.ts       web-services derivation
+  features/useInstaller.ts   managed-install controller
+  styles/            design system (tokens.css + app.css)
+  views/
+    AppShell.tsx, SideNav.tsx
+    components/       Icon, charts, NetworkMap, Gallery, ToolInstall, CommandSteps
+    pages/           Dashboard, Playbooks, ToolkitPage (runner), Findings,
+                     Changes, Compliance, Scope, Knowledge, Settings
+src-tauri/src/
+  lib.rs             Tauri builder + commands (detect_tools, start_scan,
+                     cancel_scan, scope_check, install_tool, setup_bpf_permissions)
+  runner.rs          spawn, stream stdout/stderr, scope gate, parse, cancel
+  installer.rs       one-click brew/uv installs for tools that aren't included
+  bundled-tools.json  pinned versions and checksums of the included tools
+  scope.rs           authorized-target matching (backend)
+  nmap_args.rs       allowed nmap options (backend)
+  tools.rs           id->binary map + detection (bundled copy wins over PATH)
+scripts/fetch-tools.mjs  assembles src-tauri/tools/ before each build
+  parse/nmap.rs      nmap XML -> findings
+  parse/nuclei.rs    nuclei JSONL -> findings
+  model.rs           serde types shared with the frontend
+```
+
+Plugins: `tauri-plugin-shell`, `tauri-plugin-dialog`, `tauri-plugin-opener`
+(external links open in the system browser).
+
+## Extending
+
+- **Add a tool**: append a `ToolDef` to `TOOLS` in `src/core/tools.ts`, add its
+  `id -> binary` to `binary_for` in `src-tauri/src/tools.rs`, and add an argv
+  builder case in `src/core/argv.ts`.
+- **Add a structured parser**: write one in `src-tauri/src/parse/`, set
+  `structured: true` + a `parser` id on the tool, and branch on it in
+  `runner.rs` (nmap and nuclei are the reference implementations).
+- **Add a playbook**: define it in `src/core/playbooks.ts` and add its
+  orchestration to `src/core/playbookRunner.ts`.

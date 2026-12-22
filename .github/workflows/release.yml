@@ -1,0 +1,49 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the macOS app and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14 # Apple Silicon runner; matches the bundled tool binaries
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      # Builds the frontend, assembles src-tauri/tools (downloads prebuilt
+      # tools and compiles masscan/sslscan/john/hashcat), bundles the .dmg,
+      # and uploads it to the release for this tag.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # lifts the API rate limit in fetch-tools.mjs
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Insidiator ${{ github.ref_name }}"
+          releaseBody: |
+            macOS, Apple Silicon. Twelve security tools are bundled; nmap, tshark
+            and wpscan install in one click from Settings.
+
+            The app is unsigned, so after installing run:
+            `xattr -cr /Applications/Insidiator.app`
+          releaseDraft: false
+          prerelease: false

@@ -87,7 +87,9 @@ function ensurePython() {
 
   console.log(`Resolving standalone Python ${series} (${tag}, ${PY_TRIPLE})`);
   const api = `https://api.github.com/repos/astral-sh/python-build-standalone/releases/tags/${tag}`;
-  const rel = JSON.parse(shOut(`curl -fsSL ${JSON.stringify(api)}`));
+  const tok = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  const auth = tok ? `-H ${JSON.stringify(`Authorization: Bearer ${tok}`)} ` : "";
+  const rel = JSON.parse(shOut(`curl -fsSL ${auth}${JSON.stringify(api)}`));
   const want = new RegExp(`^cpython-${series.replace(".", "\\.")}\\.\\d+\\+${tag}-${PY_TRIPLE}-install_only\\.tar\\.gz$`);
   const asset = rel.assets.find((a) => want.test(a.name));
   if (!asset) throw new Error(`no standalone Python asset for ${PY_TRIPLE} in ${tag}`);
