@@ -257,18 +257,18 @@ function RunPanel({ tool }: { tool: ToolDef }) {
 }
 
 function needsBpfFix(run: ScanRun): boolean {
-  if (run.toolId !== "tshark") return false;
-  return /\/dev\/bpf|permission denied|BPF device/i.test(run.output);
+  if (run.toolId !== "tshark" && run.toolId !== "masscan") return false;
+  return /\/dev\/bpf|bpf device|permission denied|operation not permitted|not permitted|rawsock|raw socket|cap_net_raw|must be root|requires? root|run as root|needs? (?:to be )?root|root privilege/i.test(run.output);
 }
 
-function BpfFixBanner() {
+function BpfFixBanner({ tool }: { tool: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="card">
       <div className="banner warn" style={{ flexDirection: "column", alignItems: "stretch" }}>
         <div className="row" style={{ alignItems: "flex-start" }}>
           <Icon name="x" />
-          <div><b>Capture blocked by macOS.</b> tshark can't open <span className="tag-mono">/dev/bpf</span> without the ChmodBPF helper. This is a one-time setup, and it needs your admin password.</div>
+          <div><b>Raw packet access blocked by macOS.</b> {tool} opens <span className="tag-mono">/dev/bpf</span> to send and receive packets, and macOS restricts that to root. The ChmodBPF helper grants access to admin users, so you don’t run the app as root. One-time setup; needs your admin password.</div>
         </div>
         <div className="row" style={{ gap: 8, marginTop: 12 }}>
           <button className="btn primary sm" disabled={!inTauri} onClick={() => setupBpfPermissions().catch(() => {})}>
@@ -279,7 +279,7 @@ function BpfFixBanner() {
           </button>
         </div>
         <div className="help" style={{ marginTop: 8 }}>
-          Opens Terminal to run <span className="tag-mono">{CHMODBPF_CMD}</span>. You authorize it there with your Mac password, then log out and back in once. Reading a saved pcap needs none of this.
+          Opens Terminal to run <span className="tag-mono">{CHMODBPF_CMD}</span>. Authorize it with your Mac password, then log out and back in once. If a tool still insists on root after that, run it with <span className="tag-mono">sudo</span> in Terminal. Reading a saved pcap needs none of this.
         </div>
       </div>
     </div>
@@ -290,7 +290,7 @@ function RunOutput({ run, consoleRef }: { run: ScanRun; consoleRef: React.RefObj
   const findings = sortBySeverity(run.findings);
   return (
     <>
-      {needsBpfFix(run) && <BpfFixBanner />}
+      {needsBpfFix(run) && <BpfFixBanner tool={run.toolId} />}
       {findings.length > 0 && (
         <div className="card">
           <div className="card-head"><h2>Results overview</h2><span className="hint">{findings.length} findings</span></div>

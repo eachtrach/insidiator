@@ -165,8 +165,9 @@ large (roughly 300-400 MB). Each bundled tool's upstream licence is placed in
 `src-tauri/tools/licenses/`.
 
 For live
-packet capture, tshark also needs the ChmodBPF helper; the app detects the BPF
-permission error and offers a one-click "Set up capture permissions" (it opens
+packet capture, tshark (and masscan, which sends raw packets) need the ChmodBPF
+helper; the app detects the permission error and offers a one-click "Set up
+capture permissions" (it opens
 Terminal so macOS can prompt for your admin password — the app never handles it).
 
 ## Prerequisites (on the Mac)
