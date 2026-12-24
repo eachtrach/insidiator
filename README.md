@@ -80,14 +80,32 @@ scans go through the same gate for every derived target.
 
 ## Toolkits
 
-Four domains, driven by a metadata catalog (`src/core/tools.ts`):
+Fifteen tools across four domains, driven by a metadata catalog
+(`src/core/tools.ts`). Twelve ship inside the app; nmap, tshark and wpscan are
+one-click installs (see [Included tools](#included-tools-and-installing-the-rest)).
 
-| Domain | Tools | Results |
-|---|---|---|
-| Recon & scanning | **nmap**, **nuclei**, masscan, subfinder | nmap/nuclei parsed into structured findings; others streamed |
-| Web testing | ffuf, nikto, sqlmap, httpx, sslscan, gobuster, wafw00f, wpscan | streamed output |
-| Hash cracking | john, hashcat | streamed output (local hash files; no scope needed) |
-| Traffic | tshark | streamed output; adjustable packet count with presets (0 = until stopped) |
+| Tool | Domain | What it does | In the app |
+|---|---|---|---|
+| **nmap** | Recon & scanning | Port, service and OS discovery; parsed into structured findings | Install |
+| **nuclei** | Recon & scanning | Template-based vulnerability scanner; parsed into structured findings | Included |
+| **masscan** | Recon & scanning | Very fast TCP port sweeps across large ranges | Included |
+| **subfinder** | Recon & scanning | Passive subdomain enumeration | Included |
+| **httpx** | Web testing | Fast HTTP probing — status, titles, tech, redirects | Included |
+| **ffuf** | Web testing | Web fuzzing — directories, parameters, virtual hosts | Included |
+| **gobuster** | Web testing | Directory, DNS and vhost brute-forcing | Included |
+| **nikto** | Web testing | Web-server scan for misconfigurations, stale software, known issues | Included |
+| **sqlmap** | Web testing | Automated SQL-injection detection and exploitation | Included |
+| **sslscan** | Web testing | TLS/SSL versions, ciphers and certificate checks | Included |
+| **wafw00f** | Web testing | Fingerprints web application firewalls (WAFs) | Included |
+| **wpscan** | Web testing | WordPress vulnerability scanner | Install |
+| **john** | Hash cracking | John the Ripper — password-hash cracking on local files | Included |
+| **hashcat** | Hash cracking | GPU-accelerated password-hash cracking on local files | Included |
+| **tshark** | Traffic | Wireshark's CLI — live packet capture and analysis | Install |
+
+Recon and web-testing tools run only against targets in your authorized
+**scope**; hash cracking works on local hash files (no scope needed); tshark
+takes an adjustable packet count with presets (0 = until stopped). nmap and
+nuclei are parsed into structured findings; the rest stream their raw output.
 
 Each tool offers presets, a parameter form (text / number / toggle fields), live
 tool-detection, and a live command preview.
