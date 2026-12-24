@@ -2,6 +2,7 @@ import manifest from "../../src-tauri/bundled-tools.json";
 import { describe, it, expect } from "vitest";
 import { TOOLS, DOMAINS, getTool, toolsByDomain } from "./tools";
 import { buildArgv } from "./argv";
+import { checkNmapFlags } from "./nmapFlags";
 
 describe("tool catalog integrity", () => {
   it("has unique tool ids", () => {
@@ -45,6 +46,9 @@ describe("tool catalog integrity", () => {
         expect(argv.every((a) => typeof a === "string"), `${t.id}/${preset.id}`).toBe(true);
       }
     }
+  });
+  it("every nmap preset uses only allowed flags", () => {
+    for (const p of getTool("nmap")!.presets) expect(checkNmapFlags(p.flags), p.id).toBeNull();
   });
   it("all four domains have at least one tool", () => {
     for (const d of DOMAINS) expect(toolsByDomain(d.id).length, d.id).toBeGreaterThan(0);

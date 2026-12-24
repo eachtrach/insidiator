@@ -59,7 +59,8 @@ export function buildArgv(tool: ToolDef, preset: ToolPreset, v: Record<string, s
     case "john": {
       const hf = need("hashfile", "Hash file");
       const wl = (v.wordlist ?? "").trim();
-      argv = [wl ? `--wordlist=${wl}` : "", hf].filter(Boolean);
+      const useWl = preset.id === "wl";
+      argv = [...(useWl && wl ? [`--wordlist=${wl}`] : []), ...preset.flags, hf].filter(Boolean);
       break;
     }
     case "hashcat": {
